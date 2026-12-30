@@ -79,6 +79,7 @@ def build(q=1.):
     A['heck']=np.where(top,poly([(2.84,-.5),(2.84,.30),(2.87,.42),(2.95,.480),(3.35,.475),(3.68,.450),(3.74,.40),(3.755,0),(3.755,-.5)],x,y),far)
     win=cr([(1.655,.905),(1.86,1.03),(2.06,1.130),(2.22,1.178),(2.46,1.194),(2.70,1.178),(2.90,1.140),(3.10,1.082),(3.27,1.020),(3.40,.965),(3.395,.948),(3.20,.940),(2.80,.922),(2.30,.908),(1.80,.898)],8,True)
     A['win']=np.where((y>.42)&(N[:,1]>.22),poly(win,x,z),far)
+    A['dach']=np.where(top&(z>1.0),poly([(2.05,-.5),(2.045,.25),(2.02,.44),(2.14,.475),(2.6,.468),(2.83,.44),(2.83,-.5)],x,y),far)
     A['lamella']=np.where(top,poly([(3.785,-.5),(3.785,.415),(4.04,.43),(4.04,-.5)],x,y),far)
     A['blinker']=np.where((y>.6)&(x<.9),poly([(.735,.592),(.60,.555),(.60,.572),(.70,.605)],x,z),far)
     A['kiemen']=np.where((y>.6)&(x>2.7)&(x<3.4),poly(cr([(3.178,.775),(3.145,.792),(3.092,.785),(3.045,.70),(2.99,.60),(2.942,.524),(2.965,.520),(3.02,.545),(3.075,.61),(3.13,.69)],8,True),x,z),far)
@@ -93,7 +94,7 @@ def build(q=1.):
     V=V+N*(.010*np.exp(-(ar/.030)**2)*(y>.6))[:,None]
     V,F,A,E=clip(V,F,A,ar);nn=nf(A);E=E[abs(A['arch'][E[:,0]])<.004]
     add('archlip',*wall(V,E,-nn*.018),'paint');W,G=wall(V,E,np.array([0,-.34,0]));k=len(W)//2;W[:k,1]-=.014;add('archin',W,G,'dark')
-    G0=V[(V[:,0]<.75)&(V[:,2]<.62)][::3].copy();P['_dbg']=(V.copy(),nf(A),{k:A[k].copy() for k in A if k!='nn'})
+    G0=V[(V[:,0]<.75)&(V[:,2]<.62)][::3].copy();HR=V[(V[:,0]>4.1)&(V[:,2]<.6)].copy();P['_dbg']=(V.copy(),nf(A),{k:A[k].copy() for k in A if k!='nn'})
     for nm,dep,mat,lip in(('lamp',.085,'dark',.010),('mitte',.10,'grille',.012),('kiemen',.20,'grille',.016),('ws',.006,'glass',.006),('heck',.006,'glass',.006),('win',.007,'glass',.007),('blinker',.005,'gloss',.002),('rueck',.014,'gloss',.004),('lamella',.030,'dark',.008),('griff',.012,'paint',.0),('fang',.05,'dark',.006),('diff',.05,'dark',.01)):
         sdv=A[nm];IV,IF,IA,_=clip(V,F,A,-sdv+.003);n0=nf(IA);d=np.clip(-IA[nm],0,None)
         if mat=='glass':
@@ -104,7 +105,7 @@ def build(q=1.):
         V,F,A,E=clip(V,F,A,sdv);nn=nf(A)
         if lip:add(nm+'lip',*wall(V,E,-nn*lip),'trim')
     V=V-nn*(.0030*np.exp(-(A['seam']/.0050)**2))[:,None]
-    add('karosse',V,F,'paintp',{'seam':A['seam']});add('haut',V-nn*.014,F[:,::-1],'dark')
+    add('karosse',V,F,'paintp',{'seam':np.minimum(A['seam'],abs(A['dach'])+.0008),'dach':A['dach']});add('haut',V-nn*.014,F[:,::-1],'dark')
     S0,SF=P['karosse'][0],None
     def at(yv,zv,sel):       # Punkt auf der Karosserie
         m=S0[sel(S0)];return np.array([m[np.argmin((m[:,1]-a)**2+(m[:,2]-b)**2)] for a,b in zip(yv,zv)])
@@ -154,15 +155,19 @@ def build(q=1.):
     add('fluegel',*grid(np.stack([np.c_[xa*(1-s_)+xb*s_,w,h+t_] for s_,t_ in pr],0)),'paint');add('fluegelende',*grid(np.stack([np.c_[[xa[-1]*(1-s_)+xb[-1]*s_ for s_,_ in pr],np.full(9,.70),[h[-1]+t_ for _,t_ in pr]],np.c_[[(xa[-1]+xb[-1])/2]*9,np.full(9,.703),np.full(9,h[-1]+.006)]],0)),'paint')
     box('fluegelfuss',(4.20,.40,.895),(.050,.014,.060),'trim',True,4.,.25)
     for i in range(20):
-        yy=.0105+.0212*i;b=np.array([(3.815,yy),(3.92,yy),(4.03,yy)]);bz=np.interp(b[:,0],[3.60,3.88,4.12],[1.037,.951,.876])-.004;add(f'steg{i}',*tube(np.c_[b[:,0],b[:,1],bz],(.0032,.010),8),'chrome')
+        yy=.0105+.0212*i;b=np.array([(3.815,yy),(3.92,yy),(4.03,yy)]);bz=np.interp(b[:,0],[3.60,3.88,4.12],[1.037,.951,.876])-.004;add(f'steg{i}',*tube(np.c_[b[:,0],b[:,1],bz],(.0036,.010),8),'trim')
     an=np.linspace(0,2*np.pi,60);se=lambda c_:np.sign(c_)*abs(c_)**.75
-    for n_,pp,mt in(('rohr',[(4.36,.068,.046),(4.515,.072,.050),(4.522,.069,.047),(4.515,.065,.043),(4.40,.062,.040)],'chrome'),('rohrin',[(4.42,.066,.044),(4.42,.0,.0)],'dark')):
-        add(n_,*grid(np.stack([np.c_[np.full(60,x_),.425+a_*se(np.cos(an)),.285+b_*se(np.sin(an))] for x_,a_,b_ in pp],0)),mt)
+    for m_,yy in enumerate((.365,.475)):
+        for n_,pp,mt in((f'rohr{m_}',[(4.36,.046,.034),(4.505,.050,.038),(4.512,.048,.036),(4.505,.043,.031),(4.40,.040,.028)],'gloss'),(f'rohrin{m_}',[(4.42,.044,.032),(4.42,.0,.0)],'dark')):
+            se=lambda c_:np.sign(c_)*abs(c_)**.42
+            add(n_,*grid(np.stack([np.c_[np.full(60,x_)-.05*abs(yy-.365),yy+a_*se(np.cos(an)),.280+b_*se(np.sin(an))] for x_,a_,b_ in pp],0)),mt)
     for i,yy in enumerate((.07,.19,.31)):
         pr2=np.array([(4.22,.150),(4.44,.165),(4.46,.29),(4.47,.23),(4.44,.150),(4.22,.135)]);k=len(pr2);v2=[(a_,yy+o,b_) for o in(-.005,.005) for a_,b_ in pr2];f2=[(0,j,j+1) for j in range(1,k-1)]+[(k,k+j+1,k+j) for j in range(1,k-1)]+[t for j in range(k) for t in((j,k+j,(j+1)%k),((j+1)%k,k+j,k+(j+1)%k))];add(f'finne{i}',v2,f2,'trim')
-    yv=np.linspace(0,.165,14);k3=S0[(S0[:,0]>4.0)&(S0[:,1]<.3)];zz=np.full(14,.832);bx=np.array([(lambda m:m[np.argmin(abs(m[:,2]-.832)),0])(k3[abs(k3[:,1]-a_)<.012]) for a_ in yv]);add('bremse3',*tube(np.c_[bx+.002,yv,zz],(.003,.0055),8),'redlow')
+    yv=np.linspace(0,.165,14);k3=S0[(S0[:,0]>4.0)&(S0[:,1]<.3)];zz=np.full(14,.832);bx=np.array([(lambda m:m[np.argmin(abs(m[:,2]-.832)),0])(k3[abs(k3[:,1]-a_)<.012]) for a_ in yv]);yv=np.linspace(.635,.795,26);zv=np.interp(yv,[.60,.80],[.398,.420]);bx=np.array([(lambda m:m[np.argmin((m[:,1]-a_)**2+(m[:,2]-b_)**2),0])(HR) for a_,b_ in zip(yv,zv)]);bx=np.convolve(np.pad(bx,3,'edge'),np.ones(7)/7,'valid');add('reflektor',*tube(np.c_[bx-.006,yv,zv],(.004,.0095),8),'rueckrot')
+    if 1:
+     yv=np.linspace(0,.165,14);zz=np.full(14,.832);bx=np.array([(lambda m:m[np.argmin(abs(m[:,2]-.832)),0])(k3[abs(k3[:,1]-a_)<.012]) for a_ in yv]);add('bremse3',*tube(np.c_[bx+.002,yv,zz],(.003,.0055),8),'redlow')
     # Spiegel
-    box('spiegel',(1.72,.965,.955),(.072,.100,.060),'paint',True,2.7,0,.10);box('spiegelglas',(1.784,.965,.955),(.010,.084,.047),'chrome',True,3.5,0,.10);add('spiegelfuss',*tube(cr([(1.76,.80,.845),(1.75,.86,.870),(1.735,.91,.915)],8),(.040,.016),12),'trim')
+    box('spiegel',(1.72,.965,.955),(.072,.100,.060),'gloss',True,2.7,0,.10);box('spiegelglas',(1.784,.965,.955),(.010,.084,.047),'chrome',True,3.5,0,.10);add('spiegelfuss',*tube(cr([(1.76,.80,.845),(1.75,.86,.870),(1.735,.91,.915)],8),(.040,.016),12),'trim')
     # Innenraum
     X2=np.linspace(1.35,3.0,20);add('wanne',*grid(np.stack([np.c_[X2,0*X2,np.full(20,.26)],np.c_[X2,np.full(20,.70),np.full(20,.26)],np.c_[X2,np.full(20,.72),np.full(20,.86)]],0)),'dark')
     dx=np.linspace(0,.62,24);add('armatur',*grid(np.stack([np.c_[1.48+.45*dx**2,dx,np.full(24,.86)],np.c_[np.full(24,1.70),dx,np.full(24,.905)],np.c_[np.full(24,1.80),dx,np.full(24,.87)],np.c_[np.full(24,1.82),dx,np.full(24,.5)]],0)),'dark')
@@ -172,24 +177,36 @@ def build(q=1.):
     for i,(o,sg) in enumerate(((0,1),)):
         wx=np.interp(yy,[0,.52],[1.262,1.375]);mm=P['wsglas'][0];wz=np.array([mm[np.argmin((mm[:,0]-a_)**2+(mm[:,1]-b_)**2),2] for a_,b_ in zip(wx,yy)]);add('wischer',*tube(np.c_[wx-.006,yy,np.convolve(np.pad(wz,2,'edge'),np.ones(5)/5,'valid')+.012],.006,8),'trim')
     # Raeder
-    for nm,xc,rr,rim,wd,o in(('vr',XF,RF,.262,.255,.915),('hr',XR,RR,.274,.315,.945)):
+    for nm,xc,rr,rim,wd,o in(('vr',XF,RF,.270,.255,.915),('hr',XR,RR,.288,.315,.945)):
         def rev(p,n=160):
             p=np.array(p,float);a=np.linspace(0,2*np.pi,n+1);return grid(np.stack([np.c_[xc+p[:,0]*np.cos(t),p[:,1],rr+p[:,0]*np.sin(t)] for t in a],0))
         i=o-wd
         add(nm+'reifen',*rev([(rim-.006,o-.022),(rim+.010,o-.006),(rim+.022,o-.001),(rim+.024,o+.0015),(rim+.028,o+.0015),(rim+.030,o),(rim+.040,o+.001),(rr-.034,o+.001),(rr-.032,o-.0015),(rr-.026,o-.003),(rr-.010,o-.014),(rr-.001,o-.036),(rr,o-.06),(rr,i+.06),(rr-.001,i+.036),(rr-.012,i+.012),(rim,i)]),'tyre')
-        add(nm+'felge',*rev([(rim+.004,o-.010),(rim-.002,o-.004),(rim-.010,o-.008),(rim-.016,o-.030),(rim-.024,o-.09),(rim-.03,i+.05),(rim-.02,i)]),'rim')
+        add(nm+'felge',*rev([(rim+.004,o-.010),(rim+.001,o-.003),(rim-.006,o-.002),(rim-.012,o-.007),(rim-.015,o-.020),(rim-.020,o-.040),(rim*.845,o-.047),(rim*.835,o-.050),(rim*.765,o-.050),(rim*.755,o-.054),(rim*.76,o-.10),(rim*.86,i+.05),(rim-.02,i)]),'poliert')
         add(nm+'scheibe',*rev([(0,o-.150),(.085,o-.150),(.090,o-.122),(.205,o-.122),(.205,o-.158),(0,o-.158)]),'chrome')
         a=np.linspace(2.4,3.7,24) if nm=='vr' else np.linspace(-.5,.7,24);add(nm+'sattel',*grid(np.stack([np.c_[xc+r_*np.cos(a),np.full(24,y_),rr+r_*np.sin(a)] for r_,y_ in((.130,o-.15),(.130,o-.095),(.216,o-.095),(.216,o-.15))],0)),'gloss')
+        vs=[];fs=[];c0=0;tw=.10 if nm=='vr' else .03
+        def klinge(ax,sg,r_,off,wv,hh):
+            nonlocal c0
+            rad=np.array([np.cos(ax),np.sin(ax)]);tg=np.array([-np.sin(ax),np.cos(ax)]);cs=[]
+            for s_,dy_ in((-1,-.034),(-1,-.0075),(-.12,0),(.12,0),(1,-.0075),(1,-.034)):
+                p_=rad*r_[:,None]+tg*(sg*off+s_*wv)[:,None];cs.append(np.c_[xc+p_[:,0],hh+dy_,rr+p_[:,1]])
+            vv,ff=grid(np.stack(cs,1));vs.append(vv);fs.append(ff+c0);c0+=len(vv)
+        R_=rim;tief=lambda q:o-.012-.066*(1-np.clip((q/R_-.17)/.72,0,1))**1.6
+        for k in range(5):
+            ax=2*np.pi*k/5+tw+np.pi/2
+            for sg in(-1,1):
+                q=np.linspace(.16,.945,46)*R_;f_=np.interp(q/R_,[.16,.22,.36,.44,.95],[.075,.105,.150,.140,.022]);f_=np.convolve(np.pad(f_,3,'edge'),np.ones(7)/7,'valid')*R_
+                klinge(ax,sg,q,f_,np.interp(q/R_,[.16,.40,.95],[.040,.042,.016])*R_,tief(q))
+                q=np.linspace(.24,.925,40)*R_;klinge(ax+np.pi/5,sg,q,np.interp(q/R_,[.24,.36,.925],[.050,.066,.060])*R_,np.interp(q/R_,[.24,.925],[.026,.013])*R_,tief(q)-.003)
+        add(nm+'speichen',np.concatenate(vs),np.concatenate(fs),'poliert')
+        add(nm+'stern',*rev([(.20*R_,o-.112),(.225*R_,o-.082),(.20*R_,o-.072),(.165*R_,o-.070),(.0,o-.070)],100),'poliert')
+        add(nm+'nabe',*rev([(.160*R_,o-.075),(.158*R_,o-.040),(.145*R_,o-.034),(.085*R_,o-.034),(.080*R_,o-.037)],90),'gloss');add(nm+'kappe',*rev([(.080*R_,o-.037),(.074*R_,o-.031),(0,o-.030)],70),'poliert')
         vs=[];fs=[];c0=0
-        for k in range(5):           # Doppelspeichen mit Y-Enden
-            for br in(-1,1):
-                for fk in(0,1):
-                    t=np.linspace(0,1,18);t0=t*(rim-.052)+.045;an=2*np.pi*k/5+br*(.055+.20*t**1.1)+br*fk*.17*smooth(.45,1,t)-br*(1-fk)*.03*smooth(.45,1,t)
-                    hh=o-.060+.044*t**1.5;wv=.0125-.0050*t;rad=np.c_[np.cos(an),np.sin(an)];tg=np.c_[-np.sin(an),np.cos(an)];cs=[]
-                    for s_,dy_ in((-1,-.030),(-1,-.005),(-.4,0),(.4,0),(1,-.005),(1,-.030)):
-                        p_=rad*t0[:,None]+tg*(s_*wv)[:,None];cs.append(np.c_[xc+p_[:,0],hh+dy_,rr+p_[:,1]])
-                    vv,ff=grid(np.stack(cs,1));vs.append(vv);fs.append(ff+c0);c0+=len(vv)
-        add(nm+'speichen',np.concatenate(vs),np.concatenate(fs),'rim');add(nm+'nabe',*rev([(.062,o-.075),(.058,o-.050),(.044,o-.044),(.034,o-.044),(.031,o-.030),(0,o-.027)],80),'rim')
+        for k in range(40):              # Schraubenkranz
+            a0=2*np.pi*(k+.5)/40;b=np.linspace(0,2*np.pi,7);cx,cz=xc+.80*R_*np.cos(a0),rr+.80*R_*np.sin(a0)
+            vv,ff=grid(np.stack([np.c_[cx+q_*np.cos(b),np.full(7,h_),cz+q_*np.sin(b)] for q_,h_ in((.0044,o-.052),(.0044,o-.0445),(.0025,o-.0445),(.0022,o-.047),(0,o-.047))],0));vs.append(vv);fs.append(ff+c0);c0+=len(vv)
+        add(nm+'bolzen',np.concatenate(vs),np.concatenate(fs),'chrome')
     return P
 if __name__=='__main__':
     import time;t=time.time();build(.4);print(len(P),sum(len(v[1]) for k,v in P.items() if k!='_dbg'),round(time.time()-t,1))

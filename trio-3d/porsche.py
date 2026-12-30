@@ -4,13 +4,18 @@ from scene import N,mesh,text
 import numpy as np,wappen
 from geo import *
 def paintp(M):
-    s=N('x_paintp');k=s.pbr((.010,.010,.011),0,.34,**{'Coat Weight':.55,'Coat Roughness':.10,'Coat IOR':1.5});M['paintp']=s.end(s.mix(s.below(s.at('seam'),.0016),k,s.pbr((.001,.001,.001),0,.7)))
+    s=N('x_paintp');sat=dict(**{'Coat Weight':.30,'Coat Roughness':.30,'Coat IOR':1.5})
+    k=s.pbr((.0105,.0105,.0118),0,.40,**sat);g=s.pbr((.003,.003,.0035),0,.05,**{'Coat Weight':1.,'Coat Roughness':.02})
+    k=s.mix(s.below(s.at('dach'),0.),k,g);M['paintp']=s.end(s.mix(s.below(s.at('seam'),.0016),k,s.pbr((.001,.001,.001),0,.7)))
+    s=N('x_paintq');M['paint']=s.end(s.pbr((.0105,.0105,.0118),0,.40,**sat))
+    s=N('x_poliert');M['poliert']=s.end(s.pbr((.56,.565,.58),1,.17))
+    s=N('x_rueckrot');M['rueckrot']=s.end(s.pbr((.22,.004,.006),0,.12,**{'Emission Color':(1,.03,.02,1),'Emission Strength':.10}))
     s=N('x_grille');v=s.n('ShaderNodeTexBrick',{'Vector':s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeTexCoord').outputs['Object']}).outputs[1],'Scale':1.}) if 0 else None;M['grille']=s.end(s.pbr((.0035,.0035,.004),0,.5))
 def pglas(M):
     s=N('x_pglas');M['pglas']=s.end(s.mix(s.below(s.at('rand'),.012),M_glas(s),s.pbr((.002,.002,.002),0,.18)))
 def M_glas(s):return s.mix(s.n('ShaderNodeFresnel',{0:1.5}).outputs[0],s.n('ShaderNodeBsdfTransparent',{0:(.10,.105,.11,1)}).outputs[0],s.n('ShaderNodeBsdfGlossy',{0:(.9,.9,.9,1),'Roughness':.01}).outputs[0])
 def put(M,q):
-    paintp(M);pglas(M);o=[];s=N('x_plinse');M['plinse']=s.end(s.mix(s.n('ShaderNodeMath',{0:s.n('ShaderNodeFresnel',{0:1.4}).outputs[0],1:.35},operation='MULTIPLY').outputs[0],s.n('ShaderNodeBsdfTransparent',{0:(.85,.85,.87,1)}).outputs[0],s.n('ShaderNodeBsdfGlossy',{0:(1,1,1,1),'Roughness':.02}).outputs[0]))
+    M=dict(M);paintp(M);pglas(M);o=[];s=N('x_plinse');M['plinse']=s.end(s.mix(s.n('ShaderNodeMath',{0:s.n('ShaderNodeFresnel',{0:1.4}).outputs[0],1:.35},operation='MULTIPLY').outputs[0],s.n('ShaderNodeBsdfTransparent',{0:(.85,.85,.87,1)}).outputs[0],s.n('ShaderNodeBsdfGlossy',{0:(1,1,1,1),'Roughness':.02}).outputs[0]))
     for n,v in p911.build(q).items():
         if n=='_dbg':continue
         V,F,mt,A,mir=v;o.append(mesh('p_'+n,V,F,M[mt],A,mir))
@@ -44,6 +49,6 @@ if __name__=='__main__':
     for i,(l,sx,sy,p) in enumerate((((2.2,0,5),5,2.2,420),((-6,5,3),3,3,260),((9,4,3),3,3,260),((2,9,2.5),7,1,240))):trio.area(f'a{i}',l,(2.2,0,.6),sx,sy,p)
     S.render.engine='CYCLES';C=S.cycles;C.samples=40;C.use_denoising=True;C.denoiser='OPENIMAGEDENOISE';C.max_bounces=5;C.transparent_max_bounces=10;S.view_settings.view_transform='AgX';S.view_settings.exposure=.6
     c=bpy.data.cameras.new('c');o=bpy.data.objects.new('cam',c);S.collection.objects.link(o);S.camera=o;c.sensor_fit='VERTICAL';c.sensor_height=24;S.render.image_settings.file_format='PNG'
-    K={'v':((-3.9,3.3,1.35),(1.55,.05,.52),62,(720,480)),'h':((8.3,3.0,1.65),(3.1,.1,.62),60,(720,480)),'s':((2.27,11,.9),(2.27,0,.62),82,(720,480)),'f':((-4.6,0,1.75),(1.,0,.62),56,(720,480)),'l':((-1.0,1.55,1.05),(.42,.60,.60),44,(720,480)),'r':((5.9,.0,1.1),(4.3,0,.62),30,(720,480)),'w':((-.55,.12,.95),(.17,.0,.50),60,(720,480)),'d':((2.6,3.6,1.5),(3.35,.6,.65),40,(720,480))}
+    K={'v':((-3.9,3.3,1.35),(1.55,.05,.52),62,(720,480)),'h':((8.0,3.6,1.75),(3.1,.1,.62),60,(720,480)),'s':((2.27,11,.9),(2.27,0,.62),82,(720,480)),'f':((-4.6,0,1.75),(1.,0,.62),56,(720,480)),'l':((-1.0,1.55,1.05),(.42,.60,.60),44,(720,480)),'r':((5.9,.0,1.1),(4.3,0,.62),30,(720,480)),'w':((-.55,.12,.95),(.17,.0,.50),60,(720,480)),'x':((3.75,4.2,.62),(3.45,.9,.37),110,(720,480)),'d':((2.6,3.6,1.5),(3.35,.6,.65),40,(720,480))}
     for v in sys.argv[2:]:
         l,t,f,(W,H)=K[v];S.render.resolution_x=W;S.render.resolution_y=H;trio.cam(S,l,t,f,16);S.render.filepath=f'{trio.HERE}/p_{v}.png';bpy.ops.render.render(write_still=True)
