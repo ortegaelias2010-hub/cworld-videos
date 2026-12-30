@@ -44,11 +44,11 @@ def snow(img,z,cam,rot,f,t,dt=1/60*.28,focus=4.,seed=0,glow=1.):
     amb=np.maximum(amb,img*1.04);return img*(1-lay[...,None])+amb*lay[...,None]
 def finish(img,z,mi,cam,rot,f,t,focus=4.,W=1080,H=1920,exp=1.,fall=True,seed=0,amb=1.):
     img=cv2.resize(img,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,60);z=cv2.resize(z,(W,H),interpolation=cv2.INTER_NEAREST)
-    mi=cv2.resize(mi,(W,H),interpolation=cv2.INTER_LINEAR);fog=np.clip(1-np.exp(-np.maximum(np.minimum(mi,80)-8,0)*.017),0,.80)[...,None];img=img*(1-fog)+np.array([.150,.168,.208],np.float32)*.95*fog*amb
+    mi=cv2.resize(mi,(W,H),interpolation=cv2.INTER_LINEAR);fog=np.clip(1-np.exp(-np.maximum(np.minimum(mi,80)-8,0)*.017),0,.80)[...,None];img=img*(1-fog)+np.array([.150,.168,.208],np.float32)*.80*fog*amb
     if fall:img=snow(img,z,np.asarray(cam,float),np.asarray(rot,float),f,t,focus=focus,glow=amb)
     hi=np.clip(img-1.6,0,8);b=0
     for s,w in((5,.10),(18,.06),(60,.035)):
         q=cv2.resize(hi,(W//4,H//4),interpolation=cv2.INTER_AREA);b=b+w*cv2.resize(cv2.GaussianBlur(q,(0,0),s/2),(W,H))
     y,x=np.mgrid[0:H,0:W];v=1-.30*(((x/W-.5)*1.1)**2+((y/H-.5))**2)*1.6
-    o=tone((img+b)*v[...,None]*np.array([.97,1.,1.05],np.float32),exp*1.20);l=o.mean(2,keepdims=True);o=l+(o-l)*1.0;o=o+.10*(o-.42)*(1-abs(2*o-1))
+    o=tone((img+b)*v[...,None]*np.array([.97,1.,1.05],np.float32),exp*.98);l=o.mean(2,keepdims=True);o=l+(o-l)*1.0;o=o+.24*(o-.40)*(1-abs(2*o-1))
     o=o-.035*(.5-np.abs(o-.5))*(o<.5);g=np.random.default_rng(seed).normal(0,.010,(H,W,1));return (np.clip(o+g,0,1)[...,::-1]*255).astype(np.uint8)

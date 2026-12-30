@@ -18,11 +18,11 @@ def build(q=1.):
     front=x<.75
     lamp=cr([(.44,.500),(.56,.527),(.70,.566),(.80,.592),(.835,.585),(.825,.560),(.75,.532),(.62,.503),(.52,.493)],8,True)
     A['lamp']=np.where(front,poly(lamp,y,z),9.)
-    drl=np.r_[cr([(.66,.563),(.75,.590),(.825,.606),(.858,.592),(.852,.54),(.805,.43),(.74,.335)],10)]
-    A['drl']=np.where(front,line(drl,y,z),9.)
+    drl=np.r_[cr([(.800,.6025),(.832,.606),(.857,.592),(.852,.54),(.805,.43),(.74,.335)],10)]
+    A['drl']=np.where(front,line(drl,y,z)/(np.interp(z,[.335,.42,.56],[.35,.72,1.])*np.interp(y,[.79,.835],[.35,1.])),9.)
     tri=cr([(.69,.505),(.77,.525),(.842,.555),(.832,.50),(.785,.415),(.738,.345),(.745,.41),(.725,.465)],6,True)
     A['tri']=np.where(front,poly(tri,y,z),9.)
-    hood=cr([(.055,0),(.10,.22),(.24,.42),(.52,.545),(.90,.575),(1.12,.60)],16)
+    hood=cr([(.078,0),(.118,.22),(.24,.42),(.52,.545),(.90,.575),(1.12,.60)],16)
     s=np.where(top&(x<1.3),line(hood,x,y),9.)
     door=cr([(1.47,.80),(1.42,.62),(1.45,.42),(1.54,.27),(1.75,.205),(2.4,.20),(2.70,.24),(2.86,.42),(2.90,.62),(2.80,.80)],14)
     s=np.minimum(s,np.where((N[:,1]>.12)&(y>.55),line(door,x,z),9.))
@@ -30,7 +30,7 @@ def build(q=1.):
     s=np.minimum(s,np.where(top&(x>3.3),line(deck,x,y),9.))
     s=np.minimum(s,np.where((x>4.4)&(N[:,2]>.2),abs(y-.40-.0*x)+9*(x<4.79),9.))
     A['seam']=s
-    vent=cr([(.78,.525),(.90,.50),(1.02,.515),(1.045,.545),(.98,.555),(.86,.55)],6,True)
+    vent=cr([(.70,.530),(.86,.462),(1.00,.450),(1.075,.500),(1.04,.558),(.88,.556)],6,True)
     A['vent']=np.where(top,poly(vent,x,y),9.)
     inl=cr([(2.72,.735),(2.86,.742),(3.02,.765),(3.10,.80),(3.08,.84),(2.98,.835),(2.84,.79)],8,True)
     A['intake']=np.where((y>.62)&(x>2.4)&(x<3.3),poly(inl,x,z),9.)
@@ -69,6 +69,7 @@ def build(q=1.):
     AA['win']=np.where(y>.3,poly(win,x,z),9.)
     qu=cr([(2.98,.955),(3.30,.885),(3.55,.835),(3.4,.80),(2.96,.805)],8,True);AA['quarter']=np.where(y>.2,poly(qu,x,z),9.)
     AA['cs']=np.minimum.reduce([abs(x-2.93-(y-.4)*.1),np.where((x>3.1),abs(y-.215),9.),np.where(x<3.0,abs(y-.40+.05*(x-2)),9.) if False else np.full(len(x),9.)])
+    AA['spine']=np.where((x>3.20)&(x<x.max()-.22)&(z>.6),abs(y),9.)
     AA['mesh']=np.where((x>3.15)&(y<.215),-np.minimum.reduce([x-3.15,.205-y,np.full(len(x),.2)]),9.)
     add('canopy',CV-CN*(.003*np.exp(-(AA['cs']/.0028)**2))[:,None],CF,'canopy',AA)
     def box(n,c,s,mat,mir=True,p=5.,tilt=0):
@@ -89,7 +90,7 @@ def build(q=1.):
     m=len(R);inn=R+np.c_[np.full(m,.17),-R[:,1]*.10,np.full(m,-.03)]
     add('mouthtop',*grid(np.stack([R,R+[.006,0,-.006],inn],0)),'black')
     add('mouthback',*grid(np.stack([inn,inn*[1,1,0]+[.03,0,.11]],0)),'grille')
-    ed=R.copy();ed[:,0]-=.055*smooth(1.0,.5,ed[:,1])+.012;ed[:,1]*=1.012
+    ed=R.copy();ed[:,0]-=.085*smooth(1.0,.5,ed[:,1])+.012;ed[:,1]*=1.012
     zt=.126+.030*smooth(.40,.62,ed[:,1])-.026*smooth(.68,.84,ed[:,1])
     a=np.c_[ed[:,:2],zt];ins=a+[.45,0,-.004];ins[:,1]*=.93;bot=a+[.006,0,-.016]
     add('splitter',*grid(np.stack([ins,a+[.012,0,.0015],a+[.002,0,-.002],a+[0,0,-.008],bot,ins-[0,0,.016]],0)),'carbon')
@@ -103,7 +104,7 @@ def build(q=1.):
     add('tailrim',*grid(np.stack([T,T+[.004,0,-.004],ins(.004,.018),ins(.13,.05)],0)),'gloss')
     add('tailcap',*grid(np.stack([ins(.13,.05),np.c_[np.full(n,4.78),T[:,1]*.55,.42+(T[:,2]-zc)*.35],np.c_[np.full(n,4.76),T[:,1]*0,np.full(n,.42)]],0)),'black')
     q0=T[T[:,1]<.79];L=np.c_[q0[:,0]-.055,q0[:,1]*.965,q0[:,2]-.040]
-    add('taillight',*tube(L,(.004,.0055)),'red');add('tailpanel',*grid(np.stack([L+[.01,0,-.018],L+[-.03,0,-.10]],0)),'gloss')
+    add('taillight',*tube(L[(L[:,1]>.27)&(L[:,1]<.745)],(.005,.0085)),'red');add('tailpanel',*grid(np.stack([L+[.01,0,-.018],L+[-.03,0,-.10]],0)),'gloss')
     b=cr([(5.085,0,.535),(5.07,.35,.532),(5.03,.60,.515),(4.98,.76,.475),(4.92,.87,.38),(4.84,.945,.27),(4.72,.975,.215)],20)
     w=np.interp(np.linspace(0,1,len(b)),[0,.5,1],[.030,.028,.012])[:,None]
     add('tailblade',*grid(np.stack([b+[-.22,0,.02],b+w*[-.3,0,.8],b+w*[0,0,.25],b+w*[0,0,-.4],b+w*[-.4,0,-1],b+[-.22,0,-.05]],0)),'carbon')
@@ -141,7 +142,7 @@ def build(q=1.):
                 vv,ff=grid(np.stack(cs,1));vs.append(vv);fs.append(ff+c0);c0+=len(vv)
         add(nm+'spokes',np.concatenate(vs),np.concatenate(fs),'rim')
         add(nm+'hub',*rev([(.052,o-.07),(.050,o-.042),(.040,o-.036),(.026,o-.036),(.024,o-.024),(.0,o-.022)],80),'rim')
-        if 1:     # feste Aero-Kappe
+        if nm=='vr':     # feste Aero-Kappe
             Rc=.246 if nm=='vr' else .258
             r=np.linspace(0,Rc,90);a=np.linspace(0,2*np.pi,421);Rr,Aa=np.meshgrid(r,a,indexing='ij')
             px,pz=Rr*np.cos(Aa),Rr*np.sin(Aa);yy=o-.004+.010*(1-(Rr/Rc)**2)-.004*np.exp(-((Rr-Rc*.80)/.004)**2)-.022*np.exp(-(Rr/.05)**4)

@@ -3,8 +3,8 @@ from functools import lru_cache
 from plan import SH,cams
 cv2.setNumThreads(1);W,H,FPS=1080,1920,60;T=60/110.5;N=int(round((24*T+.85)*FPS))
 # von, bis (Schlaege), Einstellung, Fahrt von/bis (0..1), Tempo-Kurve
-EDL=[(0,2.2,'lamp',0,.62,1),(2.2,4.2,'nose',0,.75,1),(4.2,5.5,'side',0,.7,1),(5.5,7.6,'tail',0,.75,1),(7.6,8,None,0,0,1),
-(8,11,'hero',0,1,2),(11,12,'whf',0,1,1.6),(12,13,'intake',0,1,1.6),(13,15,'rear',0,1,1.8),(15,16,'whr',0,1,1.6),(16,17,'hood',0,1,1.6),(17,18,'lamp',.6,1,1.5),(18,19,'side',.25,1,1.6),(19,20,'tail',.4,1,1.5),(20,24,'hero2',0,1,1.5)]
+EDL=[(0,2.2,'lamp',0,.62,1),(2.2,3.2,'nose',.2,.7,1),(3.2,4.2,'emblem',0,.6,1),(4.2,5.5,'side',0,.7,1),(5.5,7.6,'tail',0,.75,1),(7.6,8,None,0,0,1),
+(8,11,'hero',0,1,2),(11,12,'whf',0,1,1.6),(12,13,'intake',0,1,1.6),(13,15,'rear',0,1,1.8),(15,16,'whr',0,1,1.6),(16,17,'emblem',.3,1,1.6),(17,18,'lamp',.6,1,1.5),(18,19,'side',.25,1,1.6),(19,20,'tail',.4,1,1.5),(20,24,'hero2',0,1,1.5)]
 @lru_cache(8)
 def kf(n,i):
     im,z,mi=look.load(f'fin/{n}_{i:03d}.exr');m=json.load(open(f'fin/{n}_{i:03d}.json'));return im,np.minimum(z,400),mi,np.array(m['cam']),np.array(m['rot']),m['f'],m['focus']
@@ -50,6 +50,7 @@ def frame(j):
 def post(o,a0,age,b):
     zo=1+(.085 if a0==8 else .035)*np.exp(-9*age)*(b>=8);sx=sy=0
     if a0 in(8,16):s=16*np.exp(-7*age);sx,sy=s*np.sin(72*age),s*np.cos(85*age);zo+=.018*np.exp(-5*age)
+    hb=b*T;sx+=5.*np.sin(2.1*hb+a0)+2.6*np.sin(5.3*hb+2*a0);sy+=4.2*np.sin(1.7*hb+3*a0)+2.2*np.sin(4.6*hb+a0);zo+=.012
     if zo>1.001:o=cv2.warpAffine(o,np.float32([[zo,0,W/2*(1-zo)+sx],[0,zo,H/2*(1-zo)+sy]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     fl=(.34 if a0==8 else .28 if a0==16 else 0)*np.exp(-13*age)
     return np.clip(o+255*fl*(b>=8),0,255).astype(np.uint8) if fl>.004 else o

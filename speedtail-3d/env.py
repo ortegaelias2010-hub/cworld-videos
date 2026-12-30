@@ -19,6 +19,7 @@ def lumps():
         for sd in(-.21,.21):splat(9000,lambda i:r.uniform(-12,16),lambda i:c+sd+r.normal(0,.075),.007,.034,.75)
     splat(420,lambda i:r.uniform(-12,16),lambda i:r.uniform(-10,10),.03,.075,.55)
     return G
+HDRI,HROT,HSTR='path01.hdr',0.,.45
 TR=(-.86,.86,-2.35,-3.75,2.5,-5.6,4.0);_G=None
 def height(x,y):
     global _G
@@ -80,37 +81,56 @@ def build(S,N,mesh,q):
     dn=s.n('ShaderNodeTexNoise',{'Vector':s.n('ShaderNodeVectorMath',{0:tc,1:(.35,1.,1.)},operation='MULTIPLY').outputs[0],'Scale':26.,'Detail':8.,'Roughness':.72}).outputs[0]
     dk=s.n('ShaderNodeMapRange',{0:s.ma('ADD',dn,s.ma('MULTIPLY',s.at('sl'),.20)),1:.60,2:.76,3:0.,4:.26}).outputs[0]
     col=s.n('ShaderNodeMixRGB',{0:dk,1:(.80,.82,.88,1),2:(.10,.11,.13,1)}).outputs[0]
+    PH='polyhaven/'
+    def tex(f,sc,rot,data):
+        im=bpy.data.images.load(PH+f,check_existing=True);im.colorspace_settings.name='Non-Color' if data else 'sRGB'
+        mp=s.n('ShaderNodeMapping',{'Vector':tc,'Scale':(sc,)*3,'Rotation':(0,0,rot)}).outputs[0];return s.n('ShaderNodeTexImage',{'Vector':mp},image=im).outputs[0]
+    mixn=s.n('ShaderNodeMapRange',{0:s.n('ShaderNodeTexNoise',{'Vector':tc,'Scale':.55,'Detail':4.}).outputs[0],1:.42,2:.58,3:0.,4:1.}).outputs[0]
+    mc=lambda a,b,f:s.n('ShaderNodeMixRGB',{0:f,1:a,2:b}).outputs[0]
+    ph=mc(tex('snow_02/Diffuse.jpg',.42,.3,0),tex('snow_02/Diffuse.jpg',.31,2.1,0),mixn);hh=mc(tex('snow_02/Displacement.jpg',.42,.3,1),tex('snow_02/Displacement.jpg',.31,2.1,1),mixn)
+    n=s.n('ShaderNodeBump',{'Strength':.8,'Distance':.035,'Height':hh,'Normal':n}).outputs[0]
+    col=s.n('ShaderNodeMixRGB',{0:.75,1:col,2:s.n('ShaderNodeMixRGB',{0:1.,1:col,2:s.n('ShaderNodeVectorMath',{0:ph,'Scale':1.75},operation='SCALE').outputs[0]},blend_type='MULTIPLY').outputs[0]}).outputs[0]
     mesh('ground',V,F,s.end(s.pbr(col,0,.55,**{'Normal':n,'Specular IOR Level':.35})),{'sl':sl},False)
     # Baeume
-    s=N('fir');g=s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeNewGeometry').outputs['Normal']}).outputs[2];no=s.n('ShaderNodeTexNoise',{'Vector':s.n('ShaderNodeTexCoord').outputs['Object'],'Scale':5.,'Detail':3.}).outputs[0]
-    up=s.n('ShaderNodeMapRange',{0:s.ma('ADD',s.ma('ABSOLUTE',g),no),1:.82,2:1.10,3:0.,4:1.}).outputs[0]
-    sn=s.pbr((.74,.78,.85),0,.7);nd=s.pbr((.011,.017,.016),0,.75);up=s.ma('MULTIPLY',up,.42)
-    m=s.end(s.mix(s.at('sn'),s.mix(up,nd,sn),sn))
-    T=[]
-    for k in range(6):
-        v,f,w=tree(k+1,8.5+k*1.3);o=mesh(f'tree{k}',v,f,m,{'sn':w},False);T.append(o.data);bpy.data.objects.remove(o)
+    bpy.context.preferences.filepaths.use_scripts_auto_execute=False
+    with bpy.data.libraries.load(PH+'fir/fir.blend') as (src,dst):dst.objects=[x for x in src.objects if x in('fir_tree_01_a_LOD0','fir_tree_01_b_LOD0','fir_tree_01_c_LOD0')]
+    T=[o.data for o in dst.objects];print('Tannen',[(o.name,len(o.data.polygons),[round(x,1) for x in o.dimensions]) for o in dst.objects],flush=True)
+    SINK=[]
+    for me in T:      # Hoehe, ab der die Krone voll ist: der kahle Stamm verschwindet im Schnee
+        i=next(j for j,m in enumerate(me.materials) if m and 'twig' in m.name);mi=np.zeros(len(me.polygons),np.int32);me.polygons.foreach_get('material_index',mi);c=np.zeros(len(me.polygons)*3,np.float32);me.polygons.foreach_get('center',c);SINK.append(float(np.percentile(c.reshape(-1,3)[mi==i,2],9)))
+    print('Kronenansatz',SINK,flush=True)
+    seen=set()
+    for me in T:
+        for m in me.materials:
+            if m is None or m.name in seen:continue
+            seen.add(m.name);t=m.node_tree;out=next(x for x in t.nodes if x.type=='OUTPUT_MATERIAL' and x.is_active_output);old=out.inputs[0].links[0].from_socket
+            s=N.__new__(N);s.m=m;s.t=t;s.out=out;tw='twig' in m.name
+            g=s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeNewGeometry').outputs['Normal']}).outputs[2];tc=s.n('ShaderNodeTexCoord').outputs['Object']
+            no=s.n('ShaderNodeTexNoise',{'Vector':tc,'Scale':1.9,'Detail':5.,'Roughness':.62}).outputs[0]
+            up=s.n('ShaderNodeMapRange',{0:s.ma('ADD',s.ma('MULTIPLY',s.ma('ABSOLUTE',g) if tw else g,.42),no),1:.60,2:.78,3:0.,4:.95}).outputs[0]
+            sn=s.pbr((.76,.80,.87),0,.7)
+            if tw:
+                al=[x for x in t.nodes if x.type=='TEX_IMAGE' and x.image and 'alpha' in x.image.name]
+                if al:sn=s.mix(al[0].outputs[0],s.n('ShaderNodeBsdfTransparent').outputs[0],sn)
+            s.end(s.mix(up,old,sn))
     r=np.random.default_rng(11);n=0;P=[]
-    while n<260:
+    while n<300:
         x,y=r.uniform(-26,44),(8.5+24*r.random()**1.3)*r.choice([-1,1])
         if y<0 and -10<x<14 and y>-13:continue
         if any((x-a)**2+(y-b)**2<3.2 for a,b in P):continue
-        P.append((x,y));o=bpy.data.objects.new('t',T[r.integers(6)]);o.location=(x,y,float(height(np.array(x),np.array(y)))-.15);o.rotation_euler=(r.normal(0,.035),r.normal(0,.035),r.uniform(0,6.28));k=r.uniform(.45,1.0);o.scale=(k,k,k*r.uniform(.9,1.15));bpy.context.collection.objects.link(o);n+=1
-    # Himmel: blaue Stunde, heller Streifen in Wegrichtung
+        P.append((x,y));j=r.integers(len(T));o=bpy.data.objects.new('t',T[j]);sink=SINK[j];o.rotation_euler=(r.normal(0,.035),r.normal(0,.035),r.uniform(0,6.28));k=r.uniform(.62,1.05);o.scale=(k,k,k);o.location=(x,y,float(height(np.array(x),np.array(y)))-sink*k);bpy.context.collection.objects.link(o);n+=1
     W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;t=W.node_tree;bg=t.nodes['Background'];L=t.links.new
-    co=t.nodes.new('ShaderNodeTexCoord');sp=t.nodes.new('ShaderNodeSeparateXYZ');L(co.outputs['Generated'],sp.inputs[0])
-    ra=t.nodes.new('ShaderNodeValToRGB');e=ra.color_ramp.elements;e[0].position=0;e[0].color=(.40,.44,.52,1);e[1].position=1;e[1].color=(.58,.65,.78,1)
-    for p,c in((.10,(.52,.56,.65,1)),(.35,(.50,.57,.70,1))):ra.color_ramp.elements.new(p).color=c
-    L(sp.outputs[2],ra.inputs[0]);no=t.nodes.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=2.2;no.inputs['Detail'].default_value=5;L(co.outputs['Generated'],no.inputs['Vector'])
-    mr=t.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.3;mr.inputs[2].default_value=.7;mr.inputs[3].default_value=.65;mr.inputs[4].default_value=1.35;L(no.outputs[0],mr.inputs[0])
-    mu=t.nodes.new('ShaderNodeVectorMath');mu.operation='SCALE';L(ra.outputs[0],mu.inputs[0]);L(mr.outputs[0],mu.inputs['Scale']);L(mu.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.46
-    W.cycles.sampling_method='MANUAL';W.cycles.sample_map_resolution=512
+    co=t.nodes.new('ShaderNodeTexCoord');mp=t.nodes.new('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(0,0,HROT);L(co.outputs['Generated'],mp.inputs[0])
+    en=t.nodes.new('ShaderNodeTexEnvironment');en.image=bpy.data.images.load(PH+HDRI);L(mp.outputs[0],en.inputs[0])
+    hs=t.nodes.new('ShaderNodeHueSaturation');hs.inputs['Saturation'].default_value=.42;L(en.outputs[0],hs.inputs['Color'])
+    L(hs.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=HSTR
     # weiche Lichtkante wie Wolkenluecke, dazu Scheinwerferkegel
     from scene import area
-    a=area('key',(-7,-10,7),(2.4,0,.4),12,7,120,(.95,.96,1));a.visible_camera=False
+    a=area('key',(-7,-10,7),(2.4,0,.4),12,7,40,(.95,.96,1));a.visible_camera=False
     for y in(-.70,.70):
         l=bpy.data.lights.new('spot','SPOT');l.energy=10;l.color=(.86,.94,1);l.spot_size=math.radians(62);l.spot_blend=.8;l.shadow_soft_size=.03;o=bpy.data.objects.new('spot',l);o.location=(-.02,y,.50);o.rotation_euler=(math.radians(80),0,math.radians(90+ (6 if y>0 else -6)));S.collection.objects.link(o)
     l=area('tail',(5.16,0,.66),(8,0,.2),1.5,.05,1.4,(1,.03,.015));l.visible_camera=False
     # Nebel ueber Tiefe kommt spaeter in der Nachbearbeitung
     S.view_layers[0].use_pass_z=True;S.view_layers[0].use_pass_mist=True;W.mist_settings.start=0;W.mist_settings.depth=100;W.mist_settings.falloff='LINEAR'
-    a=area('strip',(2.4,-5.0,4.6),(2.4,0,.6),9,2.5,45,(.95,.97,1));a.visible_camera=False
-    a=area('strip2',(2.6,5.5,4.0),(2.4,0,.6),9,2.5,45,(.80,.88,1));a.visible_camera=False
+    a=area('strip',(2.4,-5.0,4.6),(2.4,0,.6),9,2.5,14,(.95,.97,1));a.visible_camera=False
+    a=area('strip2',(2.6,5.5,4.0),(2.4,0,.6),9,2.5,14,(.80,.88,1));a.visible_camera=False

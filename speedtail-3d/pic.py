@@ -10,6 +10,10 @@ def scene():
     m[cv2.dilate(t,np.ones((17,17)))>0]=cv2.GC_PR_BGD;m[t>0]=cv2.GC_PR_FGD;m[cv2.erode(t,np.ones((25,25)))>0]=cv2.GC_FGD
     cv2.grabCut(a,m,None,np.zeros((1,65)),np.zeros((1,65)),4,cv2.GC_INIT_WITH_MASK);car=((m==1)|(m==3)).astype(np.uint8);car=cv2.morphologyEx(cv2.morphologyEx(car,cv2.MORPH_CLOSE,np.ones((9,9))),cv2.MORPH_OPEN,np.ones((5,5)))
     cv2.fillPoly(car,[np.int32([(540,1040),(660,1015),(700,1000),(900,975),(975,975),(968,1000),(880,1006),(700,1036),(668,1058),(610,1068),(540,1062)])],1)
+    e=cv2.imread('emblem.png',-1).astype(np.float32);eh,ew=e.shape[:2];S=4;big=cv2.resize(a,None,fx=S,fy=S,interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    old=np.zeros((h,w),np.uint8);cv2.ellipse(old,(181,919),(15,6),0,0,360,1,-1);big=cv2.resize(cv2.inpaint(a,old,5,cv2.INPAINT_TELEA),None,fx=S,fy=S,interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    dst=np.float32([[158,906],[215,903],[209,925],[150,927]])*S;M=cv2.getPerspectiveTransform(np.float32([[0,0],[ew,0],[ew,eh],[0,eh]]),dst);gr=e[...,:3].mean(2,keepdims=True);e[...,:3]=np.clip(gr*np.float32([1.06,1.0,.95])*1.25+18,0,255);e[...,:3]*=e[...,3:]/255
+    q=cv2.warpPerspective(cv2.GaussianBlur(e,(0,0),2.2),M,(w*S,h*S),flags=cv2.INTER_AREA);al_=q[...,3:]/255;sh=np.roll(al_,(5,2),(0,1));big=big*(1-.55*sh)*(1-al_)+np.minimum(q[...,:3]*1.15,255);a=cv2.resize(big.clip(0,255).astype(np.uint8),(w,h),interpolation=cv2.INTER_AREA)
     # eingefrorene Flocken im Wald entfernen, damit nur bewegter Schnee bleibt
     g=cv2.cvtColor(a,cv2.COLOR_BGR2GRAY).astype(np.float32);o=cv2.morphologyEx(g,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)));sp=(g-o>22).astype(np.uint8);y=np.arange(h)[:,None]
     n,lb,st,_=cv2.connectedComponentsWithStats(sp);keep=np.zeros(n,bool);keep[1:]=(st[1:,4]<75)&(np.maximum(st[1:,2],st[1:,3])<14);fl=(keep[lb]&(y<800)&(car==0)).astype(np.uint8)
@@ -46,6 +50,6 @@ def shot(dx,dy,dz,zoom=1.,px=0.,py=0.):
 def finish(img,z,f,t,seed=0,dim=1.,W=1080,H=1920):
     import look
     img=cv2.resize(img,(W,H),interpolation=cv2.INTER_LANCZOS4);img=cv2.addWeighted(img,1.35,cv2.GaussianBlur(img,(0,0),1.6),-.35,0);z=cv2.resize(z,(W,H),interpolation=cv2.INTER_NEAREST)
-    x=(img[...,::-1].astype(np.float32)/255)**2.2;x=look.snow(x,z,np.array([-8.,-6.,1.1]),np.array([[-.55,-.02,-.83],[.83,-.02,-.55],[0,1.,-.03]]) if 0 else R0,f,t,focus=9.,glow=.62)
+    x=(img[...,::-1].astype(np.float32)/255)**2.2;x=look.snow(x,z,np.array([-8.,-6.,1.1]),np.array([[-.55,-.02,-.83],[.83,-.02,-.55],[0,1.,-.03]]) if 0 else R0,f,t,focus=9.,glow=1.05)
     g=np.random.default_rng(seed).normal(0,.008,(H,W,1));return (np.clip((x*dim).clip(0,1)**(1/2.2)+g*dim,0,1)[...,::-1]*255).astype(np.uint8)
 _b=np.array([-.86,-.51,.0]);_b/=np.linalg.norm(_b);_r=np.cross([0,0,1.],_b);R0=np.stack([_r,np.cross(_b,_r),_b],1)
