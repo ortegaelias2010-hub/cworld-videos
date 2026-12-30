@@ -47,7 +47,7 @@ def frame(j):
     if j>=NF:return cv2.imread(f'../sp/eye/{EYES[min(j-NF,len(EYES)-1)]:03d}.png')
     t=j/FPS;k,a,b,_=plan9.szene(t);u=min((t-a)/(b-a),1.);cam,_,f,Hd,nr=kam(k,u);C=cv2.resize(wagen(k,u),(W,H),interpolation=cv2.INTER_CUBIC).clip(0,60)
     if k=='a' and u>.25:     # Bewegungsunschaerfe im Sturz
-        C=(C+sum(cv2.resize(wagen(k,min(max(u+d*.5/60/(b-a),0),1)),(W,H),interpolation=cv2.INTER_LINEAR).clip(0,60) for d in(-.5,.5)))/3
+        C=cv2.resize(sum(wagen(k,min(max(u+d/11*.45/60/(b-a),0),1)).clip(0,60) for d in range(-5,6))/11,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,60)
     A=C[...,3:].clip(0,1);x=C[...,:3];mx=x.max(-1,keepdims=True);r=np.clip((x[...,:1]-1.7*x[...,1:2]-.004)/(.02+.25*x[...,:1]),0,1)
     g=x@np.float32([.3,.55,.15]);x=(1-r)*g[...,None]+r*x*np.float32([1,.55,.45])*licht(t)
     dd,px=loch.rays(W,H,f,cam[:3,:3]);bg=raum.himmel(dd,Hd,nr,t*1.6,px).astype(np.float32);y=x+bg*(1-A)
