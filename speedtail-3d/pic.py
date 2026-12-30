@@ -42,7 +42,7 @@ def shot(dx,dy,dz,zoom=1.,px=0.,py=0.):
     def warp(z):
         Z=z
         for _ in range(8):
-            q=np.maximum(Z-dz,.5);mx=((xx-cx)/k*q+dx)/Z*k+cx;my=((yy-cy)/k*q-dy)/Z*k+cy;Z=.5*Z+.5*cv2.remap(z,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+            q=np.maximum(Z-dz,.5);mx=((xx-cx)/k*q+dx)/Z*k+cx;my=((yy-cy)/k*q-dy)/Z*k+cy;mx=np.float32(mx);my=np.float32(my);Z=.5*Z+.5*cv2.remap(np.float32(z),mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         return mx,my,Z
     mx,my,Zb=warp(cv2.GaussianBlur(zb,(0,0),6));B=cv2.remap(bg,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT_101)
     mx,my,Zc=warp(zc);C=cv2.remap(A,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT_101);a=cv2.remap(al,mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)[...,None]
