@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>911 GT3 RS in 3D</title>
+<meta name="claude:search" content="Interaktives 3D-Modell eines Porsche 911 GT3 RS zum Drehen und Zoomen. Feste Ansichten, drei Lackfarben, rote Lichter an oder aus, wahlweise im Studio oder vor dem Schwarzen Loch TON 618. Dunkle Seite, bildschirmfüllende 3D-Ansicht, wie ein Auto-Konfigurator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0c0b0b;color:#f3eee9;font:500 16px/1.4 Saira,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{text-shadow:0 1px 10px #000,0 0 3px #000;position:fixed;inset:16px 16px auto;pointer-events:none}
+h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:700}
+header p{margin:6px 0 0;color:#e6ded8}
+nav{position:fixed;inset:auto 0 0;padding:16px;display:grid;gap:10px;background:linear-gradient(transparent,#0c0b0be6 45%)}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:900px;width:100%;margin:auto}
+button{flex:none;min-height:44px;padding:0 16px;border:1px solid #ffffff38;border-radius:6px;background:#161413d9;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#e3150f;border-color:#e3150f;color:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.c{display:flex;align-items:center;gap:8px}.c i{width:18px;height:18px;border-radius:50%;border:1px solid #ffffff80}
+#lade{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+</style></head><body>
+<canvas id="bild" aria-label="Drehbares 3D-Modell des 911 GT3 RS"></canvas>
+<header><h1>911 GT3 RS</h1><p>Mit dem Finger drehen, mit zwei Fingern zoomen</p></header>
+<div id="lade" role="status">Modell lädt …</div>
+<nav>
+<div class="row" id="ansicht" aria-label="Ansicht"></div>
+<div class="row" id="wahl" aria-label="Farbe, Ort und Licht"></div>
+</nav>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+const lade=document.getElementById('lade');
+try{
+const T=await import('three');
+const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+
+const r=new T.WebGLRenderer({canvas:document.getElementById('bild'),antialias:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));
+r.toneMapping=T.ACESFilmicToneMapping;
+const szene=new T.Scene(),kam=new T.PerspectiveCamera(32,1,.05,200),st=new OrbitControls(kam,r.domElement);
+st.enableDamping=true;st.enablePan=false;st.minDistance=1.2;st.maxDistance=16;
+st.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;st.autoRotateSpeed=.7;
+st.addEventListener('start',()=>{st.autoRotate=false;ziel=null});
+
+// Umgebungen: Studio und TON 618
+const pm=new T.PMREMGenerator(r),studio=pm.fromScene(new RoomEnvironment(),.03).texture;
+const all=await new T.TextureLoader().loadAsync('ton618.jpg');
+all.mapping=T.EquirectangularReflectionMapping;all.colorSpace=T.SRGBColorSpace;
+const allEnv=pm.fromEquirectangular(all).texture;
+const kante=new T.DirectionalLight(0xfff1e2,3);kante.position.set(8,4,-1);
+const front=new T.DirectionalLight(0xffffff,1.2);front.position.set(-6,5,5);
+szene.add(kante,front);
+
+// Modell laden, mit Fortschritt
+const g=await new Promise((ok,nein)=>new GLTFLoader().load('gt3rs.glb',ok,e=>{lade.textContent=`Modell lädt … ${(e.loaded/1e6).toFixed(1)} von 6,6 MB`},nein));
+const M={};g.scene.traverse(o=>{if(o.material)M[o.material.name]=o.material});
+szene.add(g.scene);
+const boden=new T.Mesh(new T.CircleGeometry(9,64),new T.MeshStandardMaterial({color:0x2a2726,roughness:.75,transparent:true}));
+{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),v=x.createRadialGradient(128,128,30,128,128,128);v.addColorStop(0,'#fff');v.addColorStop(1,'#000');x.fillStyle=v;x.fillRect(0,0,256,256);boden.material.alphaMap=new T.CanvasTexture(c)}
+boden.rotation.x=-Math.PI/2;szene.add(boden);
+{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.filter='blur(18px)';x.fillStyle='#000';x.fillRect(50,58,412,140);
+const s=new T.Mesh(new T.PlaneGeometry(5.7,3),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,opacity:.85,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.004;boden.userData.s=s;szene.add(s)}
+
+// Ansichten: Kameraort und Blickpunkt (Front zeigt nach -x)
+const A=[['Schräg vorne',[-5.6,1.5,4.1],[0,.6,0]],['Front',[-7.2,1.1,0],[0,.62,0]],['Seite',[.2,1,8.6],[.2,.65,0]],['Schräg hinten',[5.8,1.9,4.2],[.1,.65,0]],['Heck',[7.4,1.4,0],[0,.72,0]],['Scheinwerfer',[-3.5,1.05,1.75],[-1.75,.62,.6]],['Haube',[-3.6,2.5,.9],[-1.3,.75,0]],['Felge',[-1.35,.55,3],[-1.25,.36,.9]],['Unterboden',[-3.4,-3.2,3.2],[0,.4,0]]];
+const F=[['Mattschwarz','#1b1b1d',.022],['Grau','#5a5d5f',0],['Opalblau','#4f9fc4',0]];
+let ziel=null;
+const eng=()=>Math.max(1,1.17/kam.aspect);
+function gehe(i,sofort){const [,o,b]=A[i],p=new T.Vector3(...b),q=new T.Vector3(...o).sub(p);if(i<5||i==8)q.multiplyScalar(eng());q.add(p);
+ st.autoRotate=false;st.maxPolarAngle=i==8||ort?Math.PI:Math.PI/2-.02;if(sofort){kam.position.copy(q);st.target.copy(p)}else ziel=[q,p]}
+let ort=0,an=true;
+function setzeOrt(k){ort=k;szene.environment=k?allEnv:studio;szene.environmentIntensity=k?2.6:.95;szene.backgroundRotation.y=szene.environmentRotation.y=.64;szene.background=k?all:new T.Color(0x232426);
+ boden.visible=boden.userData.s.visible=!k;kante.intensity=k?4:1.6;front.intensity=k?.45:.8;st.maxPolarAngle=k?Math.PI:Math.PI/2-.02}
+function licht(v){an=v;for(const n of['red','redlow']){M[n].toneMapped=!v;M[n].color.set(v?0x000000:0x3a0a08);M[n].emissive.set(0xff1a10);M[n].emissiveIntensity=v?1:0}}
+function farbe(i){M.paint.color.set(F[i][1]);if(i==0)M.paint.color.setRGB(.009,.009,.010);M.paint.roughness=i==2?.28:.42}
+const knopf=(e,t,f,v,h='')=>{const b=document.createElement('button');b.innerHTML=h+t;if(h)b.className='c';b.setAttribute('aria-pressed',v);b.onclick=()=>f(b);e.append(b);return b};
+const an1=(L,b)=>L.forEach(x=>x.setAttribute('aria-pressed',x===b));
+const E=document.getElementById('ansicht'),W=document.getElementById('wahl');
+const BA=A.map((a,i)=>knopf(E,a[0],b=>{an1(BA,b);gehe(i)},i==0));
+const BO=['Studio','TON 618'].map((t,i)=>knopf(W,t,b=>{an1(BO,b);setzeOrt(i)},i==0));
+knopf(W,'Lichter',b=>{licht(!an);b.setAttribute('aria-pressed',an)},true);
+const BF=F.map((f,i)=>knopf(W,f[0],b=>{an1(BF,b);farbe(i)},i==1,`<i style="background:${f[1]}"></i>`));
+
+function groesse(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);kam.aspect=w/h;kam.updateProjectionMatrix()}
+addEventListener('resize',groesse);groesse();
+setzeOrt(0);licht(true);farbe(1);const dreh=st.autoRotate;gehe(0,true);st.autoRotate=dreh;
+r.setAnimationLoop(()=>{if(ziel){kam.position.lerp(ziel[0],.1);st.target.lerp(ziel[1],.1);if(kam.position.distanceTo(ziel[0])<.01)ziel=null}st.update();r.render(szene,kam)});
+lade.remove();
+}catch(e){console.error(e);lade.textContent='Das Modell konnte nicht geladen werden. Lade die Seite bitte neu.'}
+</script></body></html>
