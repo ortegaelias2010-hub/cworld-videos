@@ -47,20 +47,8 @@ def build(q=.6,gap=2.75):
         def ex(lc):
             lc.exclude=True
         for lc in vl.layer_collection.children:ex(lc)
-    # Konzeptauto (Khronos / Unity Fan)
-    old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=HERE+'/con/c.glb');new=[o for o in bpy.data.objects if o not in old]
-    def cm(n):
-        n=n.lower()
-        for k,v in(('paint','paintc'),('glass','glass'),('mirror','chrome'),('headlight','red'),('brakelight','redlow'),('signal','dark'),('rim','rim'),('tire','tyre'),('disc','chrome'),('brake','chrome'),('hardware','chrome')):
-            if k in n:return v
-        return 'trim' if n.startswith('material') else 'dark'
-    for o in new:
-        if o.type=='MESH':
-            if 'License' in o.name:o.hide_render=True
-            for sl in o.material_slots:
-                if sl.material:sl.material=M[cm(sl.material.name)]
-        if o.name not in S.collection.objects:S.collection.objects.link(o)
-    holder('con',new,1.,(2.42,-gap,0),-math.pi/2)
+    # Porsche 911 Turbo S, selbst gebaut
+    import porsche;holder("por",porsche.put(M,q),1.,(0,-gap,0))
     # Speedtail, selbst gebaut
     scene.dust=lambda s,p,am:p;old=set(bpy.data.objects);X=scene.mats()
     for n,(V,F,mt,A,mir) in car.build(q).items():mesh(n,V,F,X[mt],A,mir)
