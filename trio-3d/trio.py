@@ -101,10 +101,10 @@ def build(q=.6,gap=2.75):
     for nd in X['paint'].node_tree.nodes:
         if nd.type=='MATH' and nd.operation=='LESS_THAN' and abs(nd.inputs[1].default_value-.612)<1e-4:nd.inputs[1].default_value=.70
     s=N('spt_lampe');sp=s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeTexCoord').outputs['Object']}).outputs;ay=s.ma('ABSOLUTE',sp[1]);p=s.pbr((.010,.010,.012),.3,.20)
-    for yy,zz in((.690,.590),(.748,.597),(.806,.601),(.862,.603)):
+    for yy,zz in((.695,.540),(.750,.548),(.803,.553),(.852,.557)):
         r=s.ma('SQRT',s.ma('ADD',s.ma('POWER',s.ma('SUBTRACT',ay,yy),2.),s.ma('POWER',s.ma('SUBTRACT',sp[2],zz),2.)))
         p=s.mix(s.below(r,.0165),p,s.pbr((.30,.30,.32),1,.16));p=s.mix(s.below(r,.0130),p,s.pbr((.012,.013,.016),.2,.04,**{'Coat Weight':1.}))
-    ln=s.ma('ABSOLUTE',s.ma('SUBTRACT',sp[2],s.ma('ADD',.5665,s.ma('MULTIPLY',s.ma('SUBTRACT',ay,.62),.045))));bar=s.ma('MULTIPLY',s.below(ln,.0026),s.ma('MULTIPLY',s.ma('GREATER_THAN',ay,.60),s.ma('LESS_THAN',ay,.88)))
+    ln=s.ma('ABSOLUTE',s.ma('SUBTRACT',sp[2],s.ma('ADD',.5185,s.ma('MULTIPLY',s.ma('SUBTRACT',ay,.64),.065))));bar=s.ma('MULTIPLY',s.below(ln,.0026),s.ma('MULTIPLY',s.ma('GREATER_THAN',ay,.60),s.ma('LESS_THAN',ay,.88)))
     X['lampmat']=s.end(s.mix(bar,p,s.n('ShaderNodeEmission',{0:RED,1:2.2},name='LAMP').outputs[0]))
     for n,(V,F,mt,A,mir) in car.build(q).items():mesh(n,V,F,X[mt],A,mir)
     os.chdir(SP);s=N('sv');sv=s.end(s.pbr((.45,.45,.47),1,.25));scene.text('McLaren',(5.088,0,.640),(math.radians(90),0,math.radians(90)),.046,sv,spc=1.1);bpy.context.view_layer.update();os.chdir(HERE)
@@ -121,7 +121,7 @@ def build(q=.6,gap=2.75):
     # Boden: heller Fleck vor den Autos, nach hinten schwarz
     s=N('boden');xy=s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeNewGeometry').outputs['Position']}).outputs
     f=s.n('ShaderNodeMapRange',{0:xy[0],1:-1.,2:4.5,3:1.,4:0.},interpolation_type='SMOOTHERSTEP').outputs[0]
-    col=s.n('ShaderNodeMixRGB',{0:f,1:(.002,.002,.0022,1),2:(.23,.227,.237,1)}).outputs[0]
+    col=s.n('ShaderNodeMixRGB',{0:f,1:(.002,.002,.0022,1),2:(.105,.103,.109,1)}).outputs[0]
     no=s.n('ShaderNodeTexNoise',{'Scale':1.3}).outputs[0];fl=s.end(s.pbr(col,0,.55))
     me=bpy.data.meshes.new('b');me.from_pydata([(-40,-40,0),(40,-40,0),(40,40,0),(-40,40,0)],[],[(0,1,2,3)]);me.materials.append(fl);S.collection.objects.link(bpy.data.objects.new('boden',me))
     # Lichtleisten an der Decke: nur in Spiegelungen sichtbar
@@ -129,10 +129,10 @@ def build(q=.6,gap=2.75):
     for k in range(17):
         x=-9+1.15*k;b=len(V);V+=[(x,-26,6.2),(x+.42,-26,6.2),(x+.42,18,6.2),(x,18,6.2)];F.append((b,b+3,b+2,b+1))
     me=bpy.data.meshes.new('l');me.from_pydata(V,[],F);me.materials.append(li);o=bpy.data.objects.new('leisten',me);S.collection.objects.link(o);o.visible_camera=False;o.visible_diffuse=False;o.visible_shadow=False
-    a=area('soft',(-5.5,-gap,6.),(-4.2,-gap,0),7,13,260,(1,.97,.99));a.visible_glossy=False
+    a=area('soft',(-5.5,-gap,6.),(-4.2,-gap,0),7,13,260,(1,.97,.99));a.visible_glossy=False;a.visible_transmission=False
     # Kantenlicht: zeichnet die Form der matten Autos nach
     for n,l,z,sx,sy,p in(('kante',(7.2,-gap,4.6),(1.6,-gap,.7),1.1,15,430),('seite1',(.5,8.5,3.2),(1.5,0,.7),6.,1.,90),('seite2',(.5,-2*gap-8.5,3.2),(1.5,-2*gap,.7),6.,1.,300),('front',(-7.,-gap,5.2),(1.,-gap,.6),.7,15,260),('haube1',(.9,-2*gap+3.0,2.1),(.45,-2*gap,.62),.35,1.6,75),('haube2',(-.9,-2*gap-1.6,2.9),(.5,-2*gap,.62),.3,1.6,30)):
-        k=area(n,l,z,sx,sy,p,(1,.97,.98));k.visible_camera=False
+        k=area(n,l,z,sx,sy,p,(1,.97,.98));k.visible_camera=False;k.visible_transmission=False
     w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.0009,.0006,.0010,1);w.node_tree.nodes['Background'].inputs[1].default_value=1.
     S.render.engine='CYCLES';C=S.cycles;C.device='CPU';C.use_adaptive_sampling=True;C.adaptive_threshold=.04;C.use_denoising=True;C.denoiser='OPENIMAGEDENOISE';C.max_bounces=5;C.transparent_max_bounces=10;C.caustics_reflective=C.caustics_refractive=False;C.sample_clamp_indirect=3
     S.use_nodes=False if hasattr(S,'use_nodes') else None
