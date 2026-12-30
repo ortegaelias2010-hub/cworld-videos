@@ -41,4 +41,5 @@ Z("    sm=M['redlow'];schrift(","    # Wappen","""    def heck(t,w,h,z0,mat,sh=0
     heck('PORSCHE',.56,.021,.7485,M['redlow']);s=N('x_schw');heck('GT3 RS',.235,.024,.706,s.end(s.pbr((.004,.004,.004),0,.15)),.36);seite();fluegel()
 """)
 X("g=s.pbr((.003,.003,.0035),0,.05,**{'Coat Weight':1.,'Coat Roughness':.02})","g=s.pbr((.004,.004,.0045),0,.42,**{'Coat Weight':.25,'Coat Roughness':.12})")
+X("    s=N('x_grille')","    s=N('x_lampgrund');M['lampgrund']=s.end(s.pbr((.20,.205,.215),1,.22))\n    s=N('x_grille')")
 open('porschers.py','w').write(s)

@@ -106,4 +106,26 @@ X("    P['_leiste']=None","    yq=np.linspace(.50,.80,30);bq=np.array([ba[np.arg
 X("c+[0,-.20,-.014]],0)),'gloss')","c+[0,-.20,-.014]],0)),'trim')")
 X('+.035*(w/.925)**2','');X('-.018*(w/.925)**2','')
 X("ring('lring2',.100,.060,.016,.055,'gloss')","ring('lring2',.100,.060,.016,.055,'poliert')")
+
+# flache Fluegelstuetzen, helle Scheinwerfer, Heck-Einzug
+Z("    hals=cr([","    # Dachfinnen","""    def platte(n,pts,yy,th=.007):        # ebene Platte mit gerundeter Kante
+        c=np.asarray(pts,float);t_=np.gradient(c,axis=0);t_/=np.linalg.norm(t_,axis=1)[:,None]
+        return c
+    def band(n,c,b,yy,th=.0065):
+        c=np.asarray(c);t_=np.gradient(c,axis=0);t_/=np.linalg.norm(t_,axis=1)[:,None];q_=np.c_[-t_[:,1],t_[:,0]];b=np.interp(np.linspace(0,1,len(c)),np.linspace(0,1,len(b)),b)[:,None];g=lambda s_,o_:np.c_[(c+q_*b*s_)[:,0],np.full(len(c),yy+o_),(c+q_*b*s_)[:,1]]
+        add(n,*grid(np.stack([g(s_,o_) for s_,o_ in((-1,-th*.7),(-.94,-th),(.94,-th),(1,-th*.7),(1,th*.7),(.94,th),(-.94,th),(-1,th*.7),(-1,-th*.7))],0)),'trim')
+    band('hals',cr([(3.900,.945),(3.935,1.08),(3.975,1.21),(4.005,1.290)],10),[.040,.030,.026,.024],.365)
+    band('halsarm',cr([(3.985,1.302),(4.06,1.336),(4.15,1.336),(4.235,1.312),(4.290,1.290)],8),[.022,.026,.022,.018,.012],.365)
+    band('hals2',cr([(4.045,.885),(4.052,1.02),(4.062,1.16),(4.072,1.318)],8),[.028,.021,.018,.018],.365)
+    box('halsfuss',(3.97,.365,.925),(.115,.020,.022),'trim',True,6.,.24)
+""")
+X("disc('lgrund',0,0,.078,.060,'gloss',0,.12)","disc('lgrund',0,0,.078,.060,'lampgrund',0,.12)")
+X("ring('lring2',.100,.060,.016,.055,'poliert')","ring('lring2',.106,.060,.014,.055,'lampgrund')")
+X("disc('lproj',0,-.002,.034,.040,'gloss',.020)","""an=np.linspace(0,2*np.pi,61);sq=lambda c_:np.sign(c_)*abs(c_)**.5;add('lmodul',*grid(np.stack([lp(r_*sq(np.cos(an))*.040,-.002+r_*sq(np.sin(an))*.030,t_) for r_,t_ in((0,.034),(.62,.034),(.68,.024),(.96,.024),(1.,.028),(1.,.055))],0)),'gloss')
+    for sg_ in(-1,1):
+        w_=np.linspace(0,1,14);add(f'lwing{sg_}',*tube(lp(sg_*(.020+.052*w_),-.098+.030*w_**1.6,np.full(14,.026)),(.006,.004),8),'chrome')
+    for i_ in range(7):
+        w_=np.linspace(-1,1,16);b_=-.112-.0065*i_;add(f'lrippe{i_}',*tube(lp(w_*.070*np.sqrt(max(.05,1-(b_/.165)**2)),np.full(16,b_),np.full(16,.034)),(.0016,.0016),5),'poliert')
+    disc('lproj',0,-.002,.017,.030,'gloss',.010)""")
+X("ring('lprojr',.040,.034,.028,.040,'chrome',0,-.002,1.)","ring('lprojr',.021,.017,.022,.030,'chrome',0,-.002,1.)")
 open('p911rs.py','w').write(s)

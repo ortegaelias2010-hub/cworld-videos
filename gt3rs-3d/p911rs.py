@@ -143,11 +143,16 @@ def build(q=1.):
         rr=np.linspace(0,1,14)[:,None];an=np.linspace(0,2*np.pi,m+1)[None];pa,pb=ca+rr*r*np.cos(an),cb+rr*(ry or r)*np.sin(an);add(n,*grid(lp(pa,pb,t)+d*(dome*np.sqrt(1-rr**2*.999))[...,None]),mat)
     def ring(n,r1,r2,t1,t2,mat,ca=0,cb=0,e=EB/EA):
         an=np.linspace(0,2*np.pi,121);add(n,*grid(np.stack([lp(ca+r*np.cos(an),cb+r*e*np.sin(an),t) for r,t in((r1,t1),((r1+r2)/2,min(t1,t2)-.002),(r2,t2))],0)),mat)
-    ring('lring',.114,.107,.004,.012,'chrome');ring('lring2',.100,.060,.016,.055,'poliert')
-    disc('lgrund',0,0,.078,.060,'gloss',0,.12)
+    ring('lring',.114,.107,.004,.012,'chrome');ring('lring2',.106,.060,.014,.055,'lampgrund')
+    disc('lgrund',0,0,.078,.060,'lampgrund',0,.12)
     for i,(ca,cb) in enumerate(((-.047,.058),(.047,.058),(-.047,-.050),(.047,-.050))):
         disc(f'lpunkt{i}',ca,cb,.0165,.018,'red',.004,.0145);ring(f'lfass{i}',.023,.0175,.016,.024,'chrome',ca,cb,.88)
-    disc('lproj',0,-.002,.034,.040,'gloss',.020);ring('lprojr',.040,.034,.028,.040,'chrome',0,-.002,1.)
+    an=np.linspace(0,2*np.pi,61);sq=lambda c_:np.sign(c_)*abs(c_)**.5;add('lmodul',*grid(np.stack([lp(r_*sq(np.cos(an))*.040,-.002+r_*sq(np.sin(an))*.030,t_) for r_,t_ in((0,.034),(.62,.034),(.68,.024),(.96,.024),(1.,.028),(1.,.055))],0)),'gloss')
+    for sg_ in(-1,1):
+        w_=np.linspace(0,1,14);add(f'lwing{sg_}',*tube(lp(sg_*(.020+.052*w_),-.098+.030*w_**1.6,np.full(14,.026)),(.006,.004),8),'chrome')
+    for i_ in range(7):
+        w_=np.linspace(-1,1,16);b_=-.112-.0065*i_;add(f'lrippe{i_}',*tube(lp(w_*.070*np.sqrt(max(.05,1-(b_/.165)**2)),np.full(16,b_),np.full(16,.034)),(.0016,.0016),5),'poliert')
+    disc('lproj',0,-.002,.017,.030,'gloss',.010);ring('lprojr',.021,.017,.022,.030,'chrome',0,-.002,1.)
     # Tagfahrlicht-Leisten im Stossfaenger, Lamellen
     mask=P['mittein'][0]
     def vor(yv,zv,t):       # Front-x der unvertieften Flaeche
@@ -211,10 +216,16 @@ def build(q=1.):
     blattw('fluegel',4.025,1.190,.265,.030,.016,.10);blattw('klappe',4.245,1.232,.250,.020,.012,.40)
     ep=np.concatenate([np.array([(a_[0]+(b_[0]-a_[0])*t_,a_[1]+(b_[1]-a_[1])*t_) for t_ in np.linspace(.12,.88,7)]) for a_,b_ in (lambda q:zip(q,q[1:]+q[:1]))([(3.965,1.145),(4.02,1.240),(4.07,1.298),(4.145,1.314),(4.495,1.348),(4.510,1.326),(4.405,1.226),(4.275,1.138),(4.205,1.126),(3.985,1.130)])])
     blatt('endplatte',ep,.935,.0,.011,'trim')
-    hals=cr([(3.870,.965),(3.920,1.08),(3.975,1.20),(4.03,1.300),(4.10,1.332),(4.20,1.325),(4.29,1.292)],10)
-    def strebe(n,c,b0,b1,yy,th=.0085):
-        c=np.asarray(c);t_=np.gradient(c,axis=0);t_/=np.linalg.norm(t_,axis=1)[:,None];q_=np.c_[-t_[:,1],t_[:,0]];b=np.linspace(b0,b1,len(c))[:,None];add(n,*grid(np.stack([np.c_[(c+q_*b*s_)[:,0],np.full(len(c),yy+o_),(c+q_*b*s_)[:,1]] for s_,o_ in((-1,-th*.4),(-.8,-th),(.8,-th),(1,-th*.4),(1,th*.4),(.8,th),(-.8,th),(-1,th*.4),(-1,-th*.4))],0)),'trim')
-    strebe('hals',hals,.044,.014,.365,.010);strebe('hals2',cr([(4.03,.90),(4.045,1.04),(4.065,1.16),(4.085,1.315)],8),.030,.014,.365,.010);strebe('halsf',np.c_[np.linspace(3.85,4.06,20),np.linspace(.962,.905,20)],.016,.016,.365,.022)
+    def platte(n,pts,yy,th=.007):        # ebene Platte mit gerundeter Kante
+        c=np.asarray(pts,float);t_=np.gradient(c,axis=0);t_/=np.linalg.norm(t_,axis=1)[:,None]
+        return c
+    def band(n,c,b,yy,th=.0065):
+        c=np.asarray(c);t_=np.gradient(c,axis=0);t_/=np.linalg.norm(t_,axis=1)[:,None];q_=np.c_[-t_[:,1],t_[:,0]];b=np.interp(np.linspace(0,1,len(c)),np.linspace(0,1,len(b)),b)[:,None];g=lambda s_,o_:np.c_[(c+q_*b*s_)[:,0],np.full(len(c),yy+o_),(c+q_*b*s_)[:,1]]
+        add(n,*grid(np.stack([g(s_,o_) for s_,o_ in((-1,-th*.7),(-.94,-th),(.94,-th),(1,-th*.7),(1,th*.7),(.94,th),(-.94,th),(-1,th*.7),(-1,-th*.7))],0)),'trim')
+    band('hals',cr([(3.900,.945),(3.935,1.08),(3.975,1.21),(4.005,1.290)],10),[.040,.030,.026,.024],.365)
+    band('halsarm',cr([(3.985,1.302),(4.06,1.336),(4.15,1.336),(4.235,1.312),(4.290,1.290)],8),[.022,.026,.022,.018,.012],.365)
+    band('hals2',cr([(4.045,.885),(4.052,1.02),(4.062,1.16),(4.072,1.318)],8),[.028,.021,.018,.018],.365)
+    box('halsfuss',(3.97,.365,.925),(.115,.020,.022),'trim',True,6.,.24)
     # Dachfinnen
     xv=np.linspace(2.42,3.02,30);RF_=S0[(S0[:,0]>2.2)&(S0[:,0]<3.3)&(S0[:,2]>1.0)];yv=np.linspace(.470,.455,30);zv=np.array([RF_[np.argmin((RF_[:,0]-a_)**2+(RF_[:,1]-b_)**2),2] for a_,b_ in zip(xv,yv)]);zv=np.convolve(np.pad(zv,3,'edge'),np.ones(7)/7,'valid');h_=.034*smooth(2.42,2.75,xv)*smooth(3.03,2.99,xv)
     add('dachfinne',*grid(np.stack([np.c_[xv,yv+o_,zv+q_] for o_,q_ in((-.006,-.01*np.ones(30)),(-.004,h_),(.004,h_),(.006,-.02*np.ones(30)))],0)),'gloss')
