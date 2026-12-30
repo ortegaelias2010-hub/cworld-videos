@@ -48,7 +48,7 @@ def bild(j):
         if last[k]!=L[k]:
             for s,b in REG[k]:s.default_value=b*L[k]
             last[k]=L[k]
-    cam=S.camera;cam.animation_data_clear();cam.data.animation_data_clear();S.render.use_motion_blur=bool(wh)
+    cam=S.camera;cam.animation_data_clear();cam.data.animation_data_clear();S.render.use_motion_blur=bool(wh);S.cycles.samples=spp if not wh else max(8,spp*7//12)
     if wh:
         for d in(-1,0,1):
             l,g,fo,_=flug.pose((j+d)/flug.FPS);trio.cam(S,l,g,fo);cam.keyframe_insert('location',frame=10+d);cam.keyframe_insert('rotation_euler',frame=10+d);cam.data.keyframe_insert('lens',frame=10+d)
