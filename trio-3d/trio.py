@@ -91,6 +91,12 @@ def build(q=.6,gap=2.75):
     def pl(s,p):
         p=s.mix(s.below(s.at('handle'),0.),p,s.pbr((.40,.40,.42),1,.25));return s.mix(s.below(s.at('handle'),-.0042),p,s.pbr((.006,.006,.007),0,.25))
     zusatz(X['paint'],pl)
+    def glueh(s,p):return s.n('ShaderNodeAddShader',{0:p,1:s.n('ShaderNodeEmission',{0:RED,1:s.ma('MULTIPLY',s.at('gl'),.035)}).outputs[0]}).outputs[0]
+    zusatz(X['paint'],glueh)
+    zusatz(X['paint'],lambda s,p:s.mix(s.below(s.at('seam'),.0026),p,s.pbr((.001,.001,.001),0,1.,**{'Specular IOR Level':0.})))
+    def luft(s,p):
+        m=s.at('mesh');p=s.mix(s.below(m,.004),p,s.pbr((.16,.16,.17),1,.3));return s.mix(s.below(m,0.),p,s.pbr((.001,.001,.001),0,1.,**{'Specular IOR Level':0.}))
+    zusatz(X['canopy'],luft);s=N('spt_loch');X['ventmat']=s.end(s.pbr((.001,.001,.001),0,1.,**{'Specular IOR Level':.05}))
     # Tagfahrlicht jetzt bis nach oben, Scheinwerfer mit vier Linsen und Leiste
     for nd in X['paint'].node_tree.nodes:
         if nd.type=='MATH' and nd.operation=='LESS_THAN' and abs(nd.inputs[1].default_value-.612)<1e-4:nd.inputs[1].default_value=.70
@@ -125,7 +131,7 @@ def build(q=.6,gap=2.75):
     me=bpy.data.meshes.new('l');me.from_pydata(V,[],F);me.materials.append(li);o=bpy.data.objects.new('leisten',me);S.collection.objects.link(o);o.visible_camera=False;o.visible_diffuse=False;o.visible_shadow=False
     a=area('soft',(-5.5,-gap,6.),(-4.2,-gap,0),7,13,260,(1,.97,.99));a.visible_glossy=False
     # Kantenlicht: zeichnet die Form der matten Autos nach
-    for n,l,z,sx,sy,p in(('kante',(7.2,-gap,4.6),(1.6,-gap,.7),1.1,15,430),('seite1',(.5,8.5,3.2),(1.5,0,.7),6.,1.,90),('seite2',(.5,-2*gap-8.5,3.2),(1.5,-2*gap,.7),6.,1.,110),('front',(-7.,-gap,5.2),(1.,-gap,.6),.7,15,150)):
+    for n,l,z,sx,sy,p in(('kante',(7.2,-gap,4.6),(1.6,-gap,.7),1.1,15,430),('seite1',(.5,8.5,3.2),(1.5,0,.7),6.,1.,90),('seite2',(.5,-2*gap-8.5,3.2),(1.5,-2*gap,.7),6.,1.,300),('front',(-7.,-gap,5.2),(1.,-gap,.6),.7,15,260),('haube1',(.9,-2*gap+3.0,2.1),(.45,-2*gap,.62),.35,1.6,75),('haube2',(-.9,-2*gap-1.6,2.9),(.5,-2*gap,.62),.3,1.6,30)):
         k=area(n,l,z,sx,sy,p,(1,.97,.98));k.visible_camera=False
     w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.0009,.0006,.0010,1);w.node_tree.nodes['Background'].inputs[1].default_value=1.
     S.render.engine='CYCLES';C=S.cycles;C.device='CPU';C.use_adaptive_sampling=True;C.adaptive_threshold=.04;C.use_denoising=True;C.denoiser='OPENIMAGEDENOISE';C.max_bounces=5;C.transparent_max_bounces=10;C.caustics_reflective=C.caustics_refractive=False;C.sample_clamp_indirect=3

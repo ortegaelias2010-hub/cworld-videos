@@ -2,7 +2,7 @@ import sys,numpy as np,cv2
 import front,spt
 from geo import normals
 from front import proj
-c=np.load('front_cam.npy');D=spt.build(.6)
+c=np.load('front_cam5.npy');D=spt.build(.5)
 for k,cam in zip(front.K,c):
     fn,(x0,y0,x1,y1),s=front.IM[k];im=cv2.imread(front.B+fn+'.png');im=(255*(im/255.)**.6).astype(np.uint8);im=cv2.resize(im[y0:y1,x0:x1],None,fx=s,fy=s)
     def dot(V,m,col,uv):

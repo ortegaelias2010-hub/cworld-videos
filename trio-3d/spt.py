@@ -16,16 +16,20 @@ def build(q=1.):
     # Flaechenspannung: Klinge unten an der Tuer
     side=smooth(.45,.75,N[:,1])*smooth(1.42,1.75,x)*smooth(3.35,3.0,x)
     fold=np.interp(x,[1.4,2.2,3.3],[.20,.30,.42]);V=V.copy();V[:,1]+=side*(.020*np.exp(-((z-fold)/.035)**2)-.018*np.exp(-((z-fold-.12)/.07)**2))
+    # Haube: scharfe Kante vom Luftschlitz nach vorn, daneben faellt die Flaeche in einen Kanal ab
+    ho=cr([(-.052,0),(-.047,.10),(-.018,.22),(.045,.325),(.14,.415),(.36,.530),(.62,.592),(.80,.592),(.98,.550),(1.10,.482)],20);i=np.argsort(ho[:,0]);OX,OY=ho[i,0],ho[i,1];k_=cr([(.04,.275),(.25,.325),(.50,.365),(.80,.410),(1.10,.460)],16);KX,KY=k_[:,0],k_[:,1]
+    Oy=np.interp(x,OX,OY);Ky=np.interp(x,KX,KY);t=np.clip((y-Ky)/np.maximum(Oy-Ky,.01),0,1);kd=np.interp(x,[.04,.15,.35,.60,.80,1.00,1.10],[0,.012,.030,.052,.066,.058,.0])
+    V[:,2]-=np.where((N[:,2]>.2)&(x>.02)&(x<1.12),kd*t*(1-smooth(0,.009,y-Oy)),0)
     N=normals(V,F);x,y,z=V.T
     A={}
     front=x<.75
     lamp=cr([(.50,.553),(.56,.572),(.648,.597),(.72,.613),(.821,.626),(.895,.622),(.912,.603),(.885,.580),(.80,.565),(.70,.561),(.60,.556)],8,True)
     A['lamp']=np.where(front,poly(lamp,y,z),9.)
     drl=np.r_[cr([(.895,.6375),(.940,.624),(.968,.588),(.964,.50),(.938,.412),(.895,.350),(.848,.316)],10)]
-    A['drl']=np.where(front,line(drl,y,z)/(np.interp(z,[.32,.42,.58],[1.5,1.4,1.45])*np.interp(y,[.885,.94],[.45,1.])*np.where(z<.40,1.,1.)),9.)
+    A['drl']=np.where(front,line(drl,y,z)/(np.interp(z,[.32,.42,.52,.60],[1.3,1.5,1.8,1.7])*np.interp(y,[.885,.94],[.45,1.])*np.where(z<.40,1.,1.)),9.)
     tri=np.r_[cr([(-.05,.505),(0,.506),(.18,.508),(.33,.517),(.49,.530),(.644,.536),(.814,.542),(.925,.556)],8),cr([(.948,.560),(.954,.545),(.948,.48),(.921,.408),(.880,.352),(.838,.322)],8),[(.70,.30),(.60,.10),(-.05,.10)]]
     A['tri']=np.where(front,poly(tri,y,z),9.)
-    hood=cr([(-.052,0),(-.052,.04),(-.020,.22),(.12,.395),(.37,.520),(.64,.578)],16)
+    hood=ho[ho[:,0]<.66]+[0,.003]
     s=np.where(top&(x<1.3),line(hood,x,y),9.)
     door=cr([(1.47,.80),(1.42,.62),(1.45,.42),(1.54,.27),(1.75,.205),(2.4,.20),(2.70,.24),(2.86,.42),(2.90,.62),(2.80,.80)],14)
     s=np.minimum(s,np.where((N[:,1]>.12)&(y>.55),line(door,x,z),9.))
@@ -33,7 +37,7 @@ def build(q=1.):
     s=np.minimum(s,np.where(top&(x>3.3),line(deck,x,y),9.))
     s=np.minimum(s,np.where((x>4.4)&(N[:,2]>.2),abs(y-.40-.0*x)+9*(x<4.79),9.))
     A['seam']=s
-    vent=cr([(.640,.580),(.74,.525),(.90,.492),(1.08,.488),(1.10,.505),(.98,.545),(.80,.590)],6,True)
+    xs=np.linspace(.655,1.085,30);vo=np.interp(xs,OX,OY);vk=np.interp(xs,KX,KY);vent=np.r_[np.c_[xs,vo+.001],np.c_[xs,vo-(vo-vk)*np.interp(xs,[.655,.72,.95,1.085],[.05,.62,.80,.90])][::-1]]
     A['vent']=np.where(top,poly(vent,x,y),9.)
     inl=cr([(2.72,.735),(2.86,.742),(3.02,.765),(3.10,.80),(3.08,.84),(2.98,.835),(2.84,.79)],8,True)
     A['intake']=np.where((y>.62)&(x>2.4)&(x<3.3),poly(inl,x,z),9.)
@@ -62,10 +66,10 @@ def build(q=1.):
     sd=A['tri'];IV,IF,IA,_=clip(V,F,A,-sd);yy,zz=IV[:,1],IV[:,2];zo=np.interp(yy,[0,.33,.644,.95],[.506,.517,.536,.558]);zu=np.interp(yy,[0,.6,.84,.95],[.335,.326,.322,.47])
     w=np.clip((zz-zu)/(zo-zu+1e-6),0,1);dep=np.interp(yy,[0,.4,.7,.85,.95],[.034,.045,.075,.095,.07])*smooth(0,.035,-IA['tri'])*smooth(0,.75,w)
     IV=IV+dep[:,None]*np.c_[np.ones(len(yy)),-.45*smooth(.5,.9,yy),np.zeros(len(yy))]
-    dl2=cr([(.905,.545),(.842,.430),(.806,.392),(.812,.368),(.846,.318)],8);IA['drl']=line(dl2,yy,zz)*1.1;IA['seam'][:]=9
-    add('mulde',IV,IF,'paint',{k:IA[k] for k in('drl','seam','handle','arch')});V,F,A,E=clip(V,F,A,sd);nn=A['nn']/np.linalg.norm(A['nn'],axis=1,keepdims=True)
+    dl2=np.array([(.918,.548),(.862,.462),(.795,.392),(.812,.362),(.846,.318)]);IA['drl']=line(dl2,yy,zz)*1.45;IA['gl']=smooth(0,.03,-poly(np.r_[dl2,[(.895,.350),(.938,.412),(.960,.50)]],yy,zz));IA['seam'][:]=9
+    add('mulde',IV,IF,'paint',{k:IA[k] for k in('drl','seam','handle','arch','gl')});V,F,A,E=clip(V,F,A,sd);nn=A['nn']/np.linalg.norm(A['nn'],axis=1,keepdims=True)
     # Mulden der Fugen als echte Rillen, Tagfahrlicht-Dreieck leicht vertieft
-    dsp=-.0030*np.exp(-(A['seam']/.0060)**2)
+    dsp=-.0065*np.exp(-(A['seam']/.0050)**2)
     V=V+nn*dsp[:,None];add('body',V,F,'paint',{k:A[k] for k in('drl','seam','handle','arch')})
     add('skin',V-nn*.012,F[:,::-1],'black')
     # Kuppel
@@ -81,7 +85,7 @@ def build(q=1.):
     AA['spine']=np.full(len(x),9.)
     from scipy.interpolate import LinearNDInterpolator
     k=slice(None,None,5);bz=LinearNDInterpolator(np.c_[hz[0][k],hz[1][k]],hz[2][k])(x,y);AA['base']=np.where(np.isfinite(bz)&(z>.6),(z-bz)/np.sqrt(np.clip(1-CN[:,2]**2,.02,1)),9.)/np.interp(x,[1.3,2.9,3.8,4.2],[1.3,1.3,3.2,4.6])
-    AA['mesh']=np.where(y<.4,poly(cr([(3.74,.032),(3.98,.034),(4.03,.050),(3.98,.115),(3.86,.150),(3.76,.130)],6,True),x,y),9.)
+    AA['mesh']=np.where(y<.4,poly([(3.72,.040),(3.99,.030),(4.02,.045),(3.98,.090),(3.80,.150),(3.73,.140)],x,y),9.)
     cx=np.linspace(2.98,4.16,60);j=y<.004;o_=np.argsort(x[j]);cz=np.interp(cx,x[j][o_],z[j][o_]);add('finne',*tube(np.c_[cx,0*cx,cz+.004],(.0028,.010)),'rim',None,False)
     add('canopy',CV-CN*(.003*np.exp(-(AA['cs']/.0028)**2))[:,None],CF,'canopy',AA)
     def box(n,c,s,mat,mir=True,p=5.,tilt=0):
@@ -107,6 +111,10 @@ def build(q=1.):
     add('splitter',*grid(np.stack([ins,a+[.012,0,.0015],a+[.002,0,-.002],a+[0,0,-.008],bot,ins-[0,0,.016]],0)),'carbon')
     pa=cr([(.42,.84,.150),(.26,.80,.155),(.14,.77,.165),(.03,.80,.195)],10);pb=cr([(.42,.93,.155),(.26,.905,.176),(.12,.880,.202),(.015,.836,.226)],10);pc=cr([(.42,.89,.300),(.28,.862,.292),(.15,.838,.272),(.030,.815,.238)],10)
     add('pod',*grid(np.stack([pa,pa*.35+pb*.65-[0,0,.008],pb,pb*.6+pc*.4+[-.012,.012,0],pb*.15+pc*.85+[-.008,.006,.004],pc,pc*.5+pa*.5,pa],0)),'paintplain')
+    # Carbon-Keil in der Mitte unter der Nase, seitlich bleiben die dreieckigen Oeffnungen frei
+    q=np.linspace(0,1,40);kt=np.c_[-.045+.075*q**2,.36*q,.312-.012*q**2];kb=np.c_[np.interp(q,[0,1],[-.066,-.020]),.60*q,np.full(40,.156)]
+    sm=lambda u,w:kt*(1-u)+kb*u+np.c_[np.full(40,w)*(1-.35*q),0*q,0*q];add('keil',*grid(np.stack([kt+[.12,0,.0],kt+[.004,0,.004],kt,sm(.15,.020),sm(.35,.034),sm(.6,.032),sm(.85,.014),kb],0)),'carbon')
+    se=np.stack([(kt*(1-u)+kb*u)[-1]+[w*.65,0,0] for u,w in((0,0),(.15,.020),(.35,.034),(.6,.032),(.85,.014),(1,0))]);add('keilseite',*grid(np.stack([se,se+[.30,-.06,0]],0)),'black')
     # Schweller + Boden
     c=cr([(1.40,.955,.125),(1.7,.99,.112),(2.4,1.0,.108),(3.0,.995,.112),(3.32,.965,.125)],20)
     add('sill',*grid(np.stack([c+[0,-.25,.02],c+[0,-.03,.008],c,c+[0,0,-.008],c+[0,-.25,-.012]],0)),'carbon')
@@ -166,6 +174,6 @@ def build(q=1.):
                 sl=np.maximum(abs((qx-.135-.030*j)-.25*(qz+.02))-.0055,abs(qz+.02)-(.085-.012*j));sd=np.minimum(sd,sl)
             cv,cf,_,ce=clip(cv,cf,{},sd);add(nm+'cover',cv,cf,'gloss');add(nm+'coverlip',*wall(cv,ce,np.array([0,-.010,0])),'rim')
             add(nm+'covhub',*rev([(.026,o-.040),(.026,o-.012),(.022,o-.009),(.016,o-.012),(.014,o-.030),(0,o-.031)],70),'rim')
-    return P
+    import warp;return warp.apply(P)
 if __name__=='__main__':
     import time,sys;t=time.time();build(float(sys.argv[1]) if len(sys.argv)>1 else .5);print({k:(len(v[0]),len(v[1])) for k,v in P.items()},time.time()-t)
