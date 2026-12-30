@@ -30,10 +30,10 @@ class N:      # kleine Hilfe fuer Shadernetze
     def end(s,x):s.t.links.new(x,s.out.inputs[0]);return s.m
 def dust(s,p,am):
     g=s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeNewGeometry').outputs['True Normal']}).outputs[2];tc=s.n('ShaderNodeTexCoord').outputs['Object']
-    up=s.n('ShaderNodeMapRange',{0:g,1:.55,2:1.,3:0.,4:1.}).outputs[0]
-    big=s.n('ShaderNodeMapRange',{0:s.n('ShaderNodeTexNoise',{'Vector':tc,'Scale':3.5,'Detail':4.}).outputs[0],1:.40,2:.72,3:.15,4:1.}).outputs[0]
+    up=s.n('ShaderNodeMapRange',{0:g,1:.25,2:.95,3:0.,4:1.}).outputs[0]
+    big=s.n('ShaderNodeMapRange',{0:s.n('ShaderNodeTexNoise',{'Vector':tc,'Scale':3.5,'Detail':4.}).outputs[0],1:.35,2:.68,3:.35,4:1.}).outputs[0]
     f=0.
-    for sc in(95.,210.):
+    for sc in(120.,230.,380.):
         v=s.n('ShaderNodeTexVoronoi',{'Vector':tc,'Scale':sc});rnd=s.n('ShaderNodeSeparateColor',{0:v.outputs['Color']}).outputs[0]
         r=s.ma('MULTIPLY',s.ma('MULTIPLY',up,big),am);th=s.ma('MULTIPLY',s.ma('LESS_THAN',rnd,r),.30)
         d=s.n('ShaderNodeMapRange',{0:s.ma('SUBTRACT',v.outputs['Distance'],th),1:-.10,2:.04,3:1.,4:0.}).outputs[0];d=s.ma('MULTIPLY',d,s.ma('GREATER_THAN',th,.01));f=d if isinstance(f,float) else s.ma('MAXIMUM',f,d)
@@ -43,22 +43,22 @@ def mats(col='opal'):
     def paint(name,body):
         s=N(name);lw=s.n('ShaderNodeLayerWeight',{0:.42}).outputs['Facing']
         r=s.n('ShaderNodeValToRGB',{0:lw});e=r.color_ramp.elements       # Opal: Ton kippt mit dem Blickwinkel
-        e[0].position=.0;e[0].color=(.36,.62,.80,1);e[1].position=1.;e[1].color=(.56,.38,.90,1)
-        a=r.color_ramp.elements.new(.45);a.color=(.17,.47,.75,1);a=r.color_ramp.elements.new(.75);a.color=(.14,.54,.72,1)
+        e[0].position=.0;e[0].color=(.178,.232,.275,1);e[1].position=1.;e[1].color=(.20,.225,.295,1)
+        a=r.color_ramp.elements.new(.45);a.color=(.130,.182,.228,1);a=r.color_ramp.elements.new(.75);a.color=(.135,.200,.240,1)
         tc=s.n('ShaderNodeTexCoord').outputs['Object'];v=s.n('ShaderNodeTexVoronoi',{'Vector':tc,'Scale':1400.})
         fl=s.n('ShaderNodeMixRGB',{0:.16,1:r.outputs[0],2:v.outputs['Color']},blend_type='SOFT_LIGHT').outputs[0]
         nm=s.n('ShaderNodeVectorMath',{0:v.outputs['Color'],1:(.5,.5,.5)},operation='SUBTRACT').outputs[0]
         nm=s.n('ShaderNodeVectorMath',{0:nm,'Scale':.13},operation='SCALE').outputs[0]
         g=s.n('ShaderNodeNewGeometry').outputs['Normal'];nm=s.n('ShaderNodeVectorMath',{0:g,1:nm},operation='ADD').outputs[0]
         nm=s.n('ShaderNodeVectorMath',{0:nm},operation='NORMALIZE').outputs[0]
-        p=s.pbr(fl,.78,.24,**{'Normal':nm,'Coat Weight':1.,'Coat Roughness':.025,'Coat IOR':1.55})
+        p=s.pbr(fl,.70,.27,**{'Normal':nm,'Coat Weight':1.,'Coat Roughness':.008,'Coat IOR':1.75})
         if body:
             blk=s.pbr((.006,.006,.007),0,.35)
             p=s.mix(s.below(s.at('seam'),.0017),p,blk)
             p=s.mix(s.below(s.at('handle'),0.),p,blk)
-            p=s.mix(s.below(s.at('drl'),.0068),p,s.pbr((.01,.01,.012),0,.2))
-            s.drl=s.n('ShaderNodeEmission',{0:(.86,.94,1,1),1:9.});s.drl.name='DRL';p=s.mix(s.below(s.at('drl'),.0036),p,s.drl.outputs[0])
-        return s.end(dust(s,p,.55))
+            p=s.mix(s.below(s.at('drl'),.0030),p,s.pbr((.01,.01,.012),0,.2))
+            s.drl=s.n('ShaderNodeEmission',{0:(.86,.94,1,1),1:1.3});s.drl.name='DRL';p=s.mix(s.ma('MULTIPLY',s.below(s.at('drl'),.0016),s.ma('LESS_THAN',s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeTexCoord').outputs['Object']}).outputs[2],.600)),p,s.drl.outputs[0])
+        return s.end(dust(s,p,.40))
     M['paint']=paint('paint',1);M['paintplain']=paint('paintplain',0)
     def simple(n,*a,**k):s=N(n);M[n]=s.end(s.pbr(*a,**k))
     simple('cloth',(.018,.019,.022),0,.7);simple('leather',(.30,.29,.28),0,.45)
@@ -71,18 +71,21 @@ def mats(col='opal'):
         k=s.ma('MODULO',s.ma('ADD',s.ma('ADD',s.ma('FLOOR',u),s.ma('FLOOR',w)),20000.),4.);f=s.ma('LESS_THAN',k,2.)
         c=s.n('ShaderNodeMixRGB',{0:f,1:(*[b*.35 for b in base],1),2:(*base,1)}).outputs[0]
         M[n]=s.end(s.pbr(c,.35,ro,**{'Coat Weight':1.,'Coat Roughness':.04}))
-    carbon('carbon',(.035,.037,.042),.4);carbon('cover',(.045,.048,.055),.35)
+    carbon('carbon',(.035,.037,.042),.4);carbon('cover',(.016,.017,.020),.35)
     s=N('tyre');tc=s.n('ShaderNodeTexCoord').outputs['Object'];no=s.n('ShaderNodeTexNoise',{'Vector':tc,'Scale':300.}).outputs[0]
-    M['tyre']=s.end(s.pbr((.013,.013,.014),0,.62,**{'Normal':s.n('ShaderNodeBump',{'Strength':.08,'Height':no}).outputs[0]}))
+    ns=s.n('ShaderNodeTexNoise',{'Vector':tc,'Scale':38.,'Detail':6.}).outputs[0];sf=s.ma('MULTIPLY',s.n('ShaderNodeMapRange',{0:ns,1:.50,2:.60,3:0.,4:.9}).outputs[0],s.at('tr'))
+    M['tyre']=s.end(s.mix(sf,s.pbr((.013,.013,.014),0,.62,**{'Normal':s.n('ShaderNodeBump',{'Strength':.08,'Height':no}).outputs[0]}),s.pbr((.8,.83,.88),0,.7)))
     s=N('red');s.n('ShaderNodeEmission',{0:(1,.012,.006,1),1:14.},name='TAIL');M['red']=s.end(s.t.nodes['TAIL'].outputs[0])
     s=N('lens');M['lens']=s.end(s.mix(s.n('ShaderNodeFresnel',{0:1.5}).outputs[0],s.n('ShaderNodeBsdfTransparent',{0:(.72,.76,.8,1)}).outputs[0],s.n('ShaderNodeBsdfGlossy',{1:.02}).outputs[0]))
     # Scheinwerfer innen: dunkle Schale mit zwei LED-Linsen und Leiste
     s=N('lampmat');sp=s.n('ShaderNodeSeparateXYZ',{0:s.n('ShaderNodeTexCoord').outputs['Object']}).outputs;ay=s.ma('ABSOLUTE',sp[1])
-    p=s.pbr((.02,.021,.024),.6,.28);e=s.n('ShaderNodeEmission',{0:(.88,.95,1,1),1:9.},name='LAMP').outputs[0];d=s.at('lamp')
+    rib=s.ma('GREATER_THAN',s.ma('FRACT',s.ma('ADD',s.ma('MULTIPLY',s.ma('SUBTRACT',sp[2],s.ma('MULTIPLY',ay,.30)),165.),50.)),.72)
+    p=s.mix(rib,s.pbr((.015,.016,.018),.3,.22),s.pbr((.16,.17,.19),.9,.22));e=s.n('ShaderNodeEmission',{0:(.88,.95,1,1),1:9.},name='LAMP').outputs[0];d=s.at('lamp')
     for yy,zz in((.660,.533),(.712,.547),(.762,.560)):
         r=s.ma('SQRT',s.ma('ADD',s.ma('POWER',s.ma('SUBTRACT',ay,yy),2.),s.ma('POWER',s.ma('SUBTRACT',sp[2],zz),2.)))
-        p=s.mix(s.below(r,.0115),p,s.pbr((.5,.52,.56),1,.1));p=s.mix(s.below(r,.0065),p,e)
-    M['lampmat']=s.end(p)
+        p=s.mix(s.below(r,.0150),p,s.pbr((.02,.02,.022),.5,.15));p=s.mix(s.below(r,.0125),p,s.pbr((.62,.64,.68),1,.08));p=s.mix(s.below(r,.0095),p,s.pbr((.03,.035,.05),.4,.04,**{'Coat Weight':1.}))
+    ln=s.ma('ABSOLUTE',s.ma('SUBTRACT',sp[2],s.ma('ADD',.5245,s.ma('MULTIPLY',s.ma('SUBTRACT',ay,.60),.285))));wd=s.n('ShaderNodeMapRange',{0:ay,1:.655,2:.80,3:.0012,4:.0085}).outputs[0];bar=s.ma('MULTIPLY',s.ma('LESS_THAN',ln,wd),s.ma('MULTIPLY',s.ma('GREATER_THAN',ay,.655),s.ma('LESS_THAN',ay,.822)))
+    p=s.mix(bar,p,e);M['lampmat']=s.end(p)
     # Kuppel: schwarzes Dach, getoentes Glas
     s=N('canopy');roof=s.pbr((.006,.007,.009),0,.16,**{'Coat Weight':1.,'Coat Roughness':.015})
     gl=s.pbr((.010,.016,.022),0,.03,**{'IOR':1.5,'Coat Weight':1.,'Coat Roughness':.0})
@@ -94,7 +97,7 @@ def mats(col='opal'):
     fx=lambda q,sc:s.ma('SUBTRACT',s.ma('FRACT',s.ma('ADD',s.ma('MULTIPLY',q,sc),50.)),.5)
     r=s.ma('SQRT',s.ma('ADD',s.ma('POWER',fx(sp[0],70.),2.),s.ma('POWER',fx(sp[1],70.),2.)))
     p=s.mix(s.ma('MULTIPLY',s.below(s.at('mesh'),0.),s.below(r,.30,.04)),p,s.pbr((.0,.0,.0),0,.9))
-    p=s.mix(s.below(s.at('cs'),.0015),p,fr);M['canopy']=s.end(dust(s,p,.5))
+    p=s.mix(s.below(s.at('cs'),.0015),p,fr);M['canopy']=s.end(dust(s,p,.22))
     return M
 def text(t,loc,rot,size,mat,ex=.0012,spc=1.):
     c=bpy.data.curves.new(t,'FONT');c.body=t;c.size=size;c.extrude=ex;c.align_x='CENTER';c.align_y='CENTER';c.space_character=spc
@@ -109,7 +112,7 @@ def make(q=1.,w=1080,h=1920,spp=32,pct=50):
     text('SPEEDTAIL',(5.088,0,.640),(math.radians(90),0,math.radians(90)),.040,sv,spc=1.9)
     bpy.context.view_layer.update();ob=bpy.data.objects['body'];co=np.empty(len(ob.data.vertices)*3,np.float32);ob.data.vertices.foreach_get('co',co);co=co.reshape(-1,3);co=co[(abs(co[:,1])<.012)&(co[:,0]<.3)&(co[:,2]>.5)]
     zz=lambda x:float(co[np.argsort(abs(co[:,0]-x))[:8],2].mean());a,b=zz(.055),zz(.105);sl=math.atan2(b-a,.05)
-    text('McLaren',(.080,0,(a+b)/2+.0035),(sl,0,math.radians(-90)),.030,sv,spc=1.05)
+    text('McLaren',(.080,0,(a+b)/2+.0035),(sl,0,math.radians(-90)),.030,sv,spc=1.05,ex=.002)
     import env;env.build(S,N,mesh,q)
     S.render.engine='CYCLES';C=S.cycles;C.samples=spp;C.use_adaptive_sampling=True;C.adaptive_threshold=.05;C.use_denoising=True;C.denoiser='OPENIMAGEDENOISE'
     C.max_bounces=5;C.transparent_max_bounces=8;C.caustics_reflective=C.caustics_refractive=False;C.sample_clamp_indirect=4
@@ -117,4 +120,4 @@ def make(q=1.,w=1080,h=1920,spp=32,pct=50):
     S.render.use_persistent_data=True;S.render.image_settings.media_type='MULTI_LAYER_IMAGE';S.render.image_settings.file_format='OPEN_EXR_MULTILAYER';S.render.image_settings.exr_codec='DWAA'
     c=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',c);S.collection.objects.link(o);S.camera=o;c.sensor_fit='VERTICAL';c.sensor_height=24;return S
 def cam(S,loc,tgt,f,roll=0):
-    o=S.camera;o.data.dof.use_dof=True;o.data.dof.aperture_fstop=3.2;o.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length;o.location=loc;o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler();o.data.lens=f
+    o=S.camera;o.data.dof.use_dof=True;o.data.dof.aperture_fstop=7.;o.data.dof.focus_distance=(Vector(tgt)-Vector(loc)).length;o.location=loc;o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler();o.data.lens=f

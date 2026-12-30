@@ -18,7 +18,7 @@ def build(q=1.):
     front=x<.75
     lamp=cr([(.44,.500),(.56,.527),(.70,.566),(.80,.592),(.835,.585),(.825,.560),(.75,.532),(.62,.503),(.52,.493)],8,True)
     A['lamp']=np.where(front,poly(lamp,y,z),9.)
-    drl=np.r_[cr([(.80,.606),(.838,.604),(.862,.580),(.848,.52),(.80,.42),(.735,.325)],10)]
+    drl=np.r_[cr([(.66,.563),(.75,.590),(.825,.606),(.858,.592),(.852,.54),(.805,.43),(.74,.335)],10)]
     A['drl']=np.where(front,line(drl,y,z),9.)
     tri=cr([(.69,.505),(.77,.525),(.842,.555),(.832,.50),(.785,.415),(.738,.345),(.745,.41),(.725,.465)],6,True)
     A['tri']=np.where(front,poly(tri,y,z),9.)
@@ -56,7 +56,7 @@ def build(q=1.):
         add(nm+'lip',*wall(V,E,-nn*.007),'black')
         if nm=='lamp':add('lampglass',IV+n0*.0,IF,'lens')
     # Mulden der Fugen als echte Rillen, Tagfahrlicht-Dreieck leicht vertieft
-    dsp=-.0045*np.exp(-(A['seam']/.0028)**2)-.012*smooth(0.,-.02,A['tri'])
+    dsp=-.0030*np.exp(-(A['seam']/.0060)**2)-.012*smooth(0.,-.02,A['tri'])
     V=V+nn*dsp[:,None];add('body',V,F,'paint',{k:A[k] for k in('drl','seam','handle','arch')})
     add('skin',V-nn*.012,F[:,::-1],'black')
     # Kuppel
@@ -122,7 +122,7 @@ def build(q=1.):
         def rev(p,n=160):
             p=np.array(p,float);a=np.linspace(0,2*np.pi,n+1);return grid(np.stack([np.c_[xc+p[:,0]*np.cos(t),p[:,1],rr+p[:,0]*np.sin(t)] for t in a],0))
         o=yo;i=yo-wd;e=.03
-        add(nm+'tyre',*rev([(rim-.006,o-.022),(rim+.010,o-.006),(rim+.035,o+.002),(rr-.030,o-.002),(rr-.010,o-.014),(rr-.001,o-.036),(rr,o-.06),(rr,i+.06),(rr-.001,i+.036),(rr-.012,i+.012),(rim,i)]),'tyre')
+        add(nm+'tyre',*rev([(rim-.006,o-.022),(rim+.010,o-.006),(rim+.022,o-.001),(rim+.024,o+.0015),(rim+.028,o+.0015),(rim+.030,o),(rim+.040,o+.001),(rr-.042,o),(rr-.040,o+.002),(rr-.034,o+.001),(rr-.032,o-.0015),(rr-.026,o-.003),(rr-.010,o-.014),(rr-.001,o-.036),(rr,o-.06),(rr,i+.06),(rr-.001,i+.036),(rr-.012,i+.012),(rim,i)]),'tyre');v_=P[nm+'tyre'];v_[3]['tr']=smooth(rr-.050,rr-.012,np.hypot(v_[0][:,0]-xc,v_[0][:,2]-rr))
         for g in range(4):
             yy=o-.055-(wd-.11)*g/3;add(f'{nm}g{g}',*rev([(rr+.0004,yy+.004),(rr+.0006,yy),(rr+.0004,yy-.004)]),'black')
         add(nm+'rim',*rev([(rim+.002,o-.014),(rim-.006,o-.008),(rim-.012,o-.014),(rim-.018,o-.045),(rim-.03,i+.05),(rim-.02,i)]),'rim')
@@ -141,15 +141,16 @@ def build(q=1.):
                 vv,ff=grid(np.stack(cs,1));vs.append(vv);fs.append(ff+c0);c0+=len(vv)
         add(nm+'spokes',np.concatenate(vs),np.concatenate(fs),'rim')
         add(nm+'hub',*rev([(.052,o-.07),(.050,o-.042),(.040,o-.036),(.026,o-.036),(.024,o-.024),(.0,o-.022)],80),'rim')
-        if nm=='vr':     # feste Aero-Kappe
-            r=np.linspace(0,.246,90);a=np.linspace(0,2*np.pi,421);Rr,Aa=np.meshgrid(r,a,indexing='ij')
-            px,pz=Rr*np.cos(Aa),Rr*np.sin(Aa);yy=o-.004+.010*(1-(Rr/.246)**2)-.022*np.exp(-(Rr/.05)**4)
+        if 1:     # feste Aero-Kappe
+            Rc=.246 if nm=='vr' else .258
+            r=np.linspace(0,Rc,90);a=np.linspace(0,2*np.pi,421);Rr,Aa=np.meshgrid(r,a,indexing='ij')
+            px,pz=Rr*np.cos(Aa),Rr*np.sin(Aa);yy=o-.004+.010*(1-(Rr/Rc)**2)-.004*np.exp(-((Rr-Rc*.80)/.004)**2)-.022*np.exp(-(Rr/.05)**4)
             Q=np.stack([xc+px,yy,rr+pz],-1);cv,cf=grid(Q);qx,qz=px.ravel(),pz.ravel()
-            top=.115+.10*qx-.0*qz-qz;sd=np.minimum(.246-np.hypot(qx,qz),top)   # oben offen
-            for j in range(3):
+            top=.115+.10*qx-.0*qz-qz;sd=Rc-.001-np.hypot(qx,qz)   # oben offen
+            for j in range(0):
                 sl=np.maximum(abs((qx-.135-.030*j)-.25*(qz+.02))-.0055,abs(qz+.02)-(.085-.012*j));sd=np.minimum(sd,sl)
-            cv,cf,_,ce=clip(cv,cf,{},sd);add('cover',cv,cf,'cover');add('coverlip',*wall(cv,ce,np.array([0,-.010,0])),'cover')
-            add('covhub',*rev([(.030,o-.030),(.030,o-.008),(.026,o-.004),(0,o-.004)],70),'gloss')
+            cv,cf,_,ce=clip(cv,cf,{},sd);add(nm+'cover',cv,cf,'cover');add(nm+'coverlip',*wall(cv,ce,np.array([0,-.010,0])),'cover')
+            add(nm+'covhub',*rev([(.030,o-.030),(.030,o-.008),(.026,o-.004),(0,o-.004)],70),'gloss')
     return P
 if __name__=='__main__':
     import time,sys;t=time.time();build(float(sys.argv[1]) if len(sys.argv)>1 else .5);print({k:(len(v[0]),len(v[1])) for k,v in P.items()},time.time()-t)
